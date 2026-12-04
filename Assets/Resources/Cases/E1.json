@@ -1,0 +1,136 @@
+{
+  "id": "E1",
+  "name": "Ka Statue of Meryt",
+  "tier": "Expert",
+  "teaches": "Every clue type at once; two forgeries and two strays among ten shards.",
+  "display": "pedestal",
+  "benches": [
+    {
+      "name": "Ka Statue of Meryt",
+      "mat": "granite",
+      "style": "NK-B",
+      "tools": [
+        "bronze chisel"
+      ],
+      "slots": [
+        {
+          "id": "1",
+          "shape": "crown",
+          "mark": "plain"
+        },
+        {
+          "id": "2",
+          "shape": "face",
+          "mark": "eyes"
+        },
+        {
+          "id": "3",
+          "shape": "collar",
+          "mark": "lotus"
+        },
+        {
+          "id": "4",
+          "shape": "chest",
+          "mark": "cartouche"
+        },
+        {
+          "id": "5",
+          "shape": "arm",
+          "mark": "plain"
+        },
+        {
+          "id": "6",
+          "shape": "base",
+          "mark": "glyph"
+        }
+      ]
+    }
+  ],
+  "shards": [
+    {
+      "id": "a",
+      "shape": "crown",
+      "mark": "plain",
+      "mat": "granite",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "b",
+      "shape": "face",
+      "mark": "eyes",
+      "mat": "granite",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "c",
+      "shape": "collar",
+      "mark": "lotus",
+      "mat": "granite",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "d",
+      "shape": "chest",
+      "mark": "cartouche",
+      "mat": "granite",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "e",
+      "shape": "arm",
+      "mark": "plain",
+      "mat": "granite",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "f",
+      "shape": "base",
+      "mark": "glyph",
+      "mat": "granite",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "g",
+      "shape": "face",
+      "mark": "eyes",
+      "mat": "granite",
+      "style": "NK-B",
+      "tool": "rotary drill"
+    },
+    {
+      "id": "h",
+      "shape": "chest",
+      "mark": "cartouche",
+      "mat": "granite",
+      "style": "NK-B",
+      "tool": "diamond saw"
+    },
+    {
+      "id": "i",
+      "shape": "collar",
+      "mark": "lotus",
+      "mat": "limestone",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "j",
+      "shape": "base",
+      "mark": "glyph",
+      "mat": "granite",
+      "style": "MK-A",
+      "tool": "copper chisel"
+    }
+  ],
+  "hints": [
+    "Four slots have two candidates each.",
+    "Check tool marks first, then material, then style.",
+    "Flag shard g (rotary drill)."
+  ]
+}

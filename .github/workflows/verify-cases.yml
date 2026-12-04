@@ -1,0 +1,16 @@
+# Runs on every push and pull request: every case must pass the reference validator
+# and match expected.json (the same file the C# ParityTests read).
+name: Verify cases
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate cases
+        run: python Tools/validator/rl_validate.py Assets/Resources/Cases --check Assets/Resources/Cases/expected.json

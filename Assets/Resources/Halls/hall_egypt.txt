@@ -1,0 +1,70 @@
+# Restoration Lab - Hall I (Ancient Egypt) layout, 14 x 14 cells.
+# Read by HallBuilder.cs (Unity menu: Restoration Lab > Build Hall From Layout)
+# and by Tools/art/preview_hall.py. Column c runs left to right along the
+# back-right wall, row r runs top to bottom along the back-left wall (LDD section 2).
+#
+# [floor]   one letter per cell, defined in [tiles]
+# [tiles]   letter  sprite  tint (hex colour multiplied with the sprite; FFFFFF = unchanged)
+# [objects] one glyph per cell, "." = nothing, "+" = covered by the anchor up-left of it
+# [legend]  glyph  role  size  sprite  facing  blocks
+#           sprite = Pack:name (Kenney, from Assets/Art/Kenney/<Pack>/Isometric/<name>_<facing>.png)
+#                 or Own:name (Assets/Art/Sprites/Props/<name>.png, painted in Krita)
+#           An Own: sprite that does not exist yet is replaced by a tinted Prototype block.
+# [walls]   sprite and facing for the back-right wall (outside row -1) and back-left wall (outside column -1)
+
+[floor]
+ddddspppppssss
+ddddspppppssss
+ddddspppppssss
+ddddspppppssss
+ddddspppppssss
+ssssssssssssss
+sssssmmmmmmmmm
+sssssmmmmmmmmm
+sssssmmmmmmmmm
+sssssmmmmmmmmm
+sssssmmmmmmmmm
+sssssmmmmmmmmm
+sssssmmmmmmmmm
+sssssmmmmmmmmm
+
+[tiles]
+d  Dungeon:dirt   FFFFFF
+p  Dungeon:planks FFFFFF
+m  Dungeon:stone  FFF6EA
+s  Dungeon:stone  D9CDBD
+
+[objects]
+C+.C+...SK....
+++.++.B++.....
+........+..D+.
+.M+...b+...GG.
+.++...........
+..............
+.............~
+T+....P..P..P.
+++.$..........
+.RR...........
+.RR...P..P..P.
+.RR...........
+.RR...........
+.RR.~........~
+
+[legend]
+C  crate        2x2  Dungeon:woodenCrates     S  yes
+M  mound        2x2  Own:mound                S  yes
+B  bench        2x1  Library:longTable        E  yes
+b  bench2       2x1  Library:longTable        E  locked
+S  shelf        1x3  Library:bookcaseWideEmpty S  yes
+K  cabinet      1x1  Library:displayCase      S  yes
+D  desk         2x1  Dungeon:tableShort       E  yes
+G  carpet_desk  1x1  Library:floorCarpetSmall S  no
+T  booth        2x2  Own:ticket_booth         S  yes
+$  cash         1x1  Own:cash_pile            S  no
+P  pedestal     1x1  Own:pedestal             S  yes
+R  carpet       1x1  Library:floorCarpet      E  no
+~  palm         1x1  Own:palm                 S  yes
+
+[walls]
+right  Dungeon:stoneWall  N
+left   Dungeon:stoneWall  W
