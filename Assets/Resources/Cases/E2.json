@@ -1,0 +1,198 @@
+{
+  "id": "E2",
+  "name": "Twin Jars of Imsety and Hapy",
+  "tier": "Expert",
+  "teaches": "Two artifacts on two benches share one shard pool; sort by era style.",
+  "display": "pedestal",
+  "benches": [
+    {
+      "name": "Jar of Imsety",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tools": [
+        "bronze chisel"
+      ],
+      "slots": [
+        {
+          "id": "1",
+          "shape": "lid",
+          "mark": "plain"
+        },
+        {
+          "id": "2",
+          "shape": "shoulder",
+          "mark": "glyph"
+        },
+        {
+          "id": "3",
+          "shape": "wall",
+          "mark": "glyph"
+        },
+        {
+          "id": "4",
+          "shape": "belly",
+          "mark": "lotus"
+        },
+        {
+          "id": "5",
+          "shape": "foot",
+          "mark": "plain"
+        }
+      ]
+    },
+    {
+      "name": "Jar of Hapy",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tools": [
+        "iron point"
+      ],
+      "slots": [
+        {
+          "id": "1",
+          "shape": "lid",
+          "mark": "plain"
+        },
+        {
+          "id": "2",
+          "shape": "shoulder",
+          "mark": "glyph"
+        },
+        {
+          "id": "3",
+          "shape": "wall",
+          "mark": "glyph"
+        },
+        {
+          "id": "4",
+          "shape": "belly",
+          "mark": "lotus"
+        },
+        {
+          "id": "5",
+          "shape": "foot",
+          "mark": "plain"
+        }
+      ]
+    }
+  ],
+  "shards": [
+    {
+      "id": "a",
+      "shape": "lid",
+      "mark": "plain",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "b",
+      "shape": "shoulder",
+      "mark": "glyph",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "c",
+      "shape": "wall",
+      "mark": "glyph",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "d",
+      "shape": "belly",
+      "mark": "lotus",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "e",
+      "shape": "foot",
+      "mark": "plain",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "f",
+      "shape": "lid",
+      "mark": "plain",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tool": "iron point"
+    },
+    {
+      "id": "g",
+      "shape": "wall",
+      "mark": "glyph",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tool": "iron point"
+    },
+    {
+      "id": "h",
+      "shape": "shoulder",
+      "mark": "glyph",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tool": "iron point"
+    },
+    {
+      "id": "i",
+      "shape": "belly",
+      "mark": "lotus",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tool": "iron point"
+    },
+    {
+      "id": "j",
+      "shape": "foot",
+      "mark": "plain",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tool": "iron point"
+    },
+    {
+      "id": "k",
+      "shape": "wall",
+      "mark": "glyph",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tool": "rotary drill"
+    },
+    {
+      "id": "l",
+      "shape": "belly",
+      "mark": "lotus",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tool": "diamond saw"
+    },
+    {
+      "id": "m",
+      "shape": "lid",
+      "mark": "plain",
+      "mat": "faience",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "n",
+      "shape": "foot",
+      "mark": "plain",
+      "mat": "alabaster",
+      "style": "MK-A",
+      "tool": "copper chisel"
+    }
+  ],
+  "hints": [
+    "Both jars are alabaster.",
+    "Imsety is New Kingdom (bronze, style B); Hapy is Late Period (iron, style C).",
+    "Shard g has style C: it goes to Hapy's wall."
+  ]
+}

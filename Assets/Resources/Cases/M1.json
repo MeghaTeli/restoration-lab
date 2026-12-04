@@ -1,0 +1,94 @@
+{
+  "id": "M1",
+  "name": "Votive Stela",
+  "tier": "Mastery",
+  "teaches": "Era style. Same material, same shape, wrong dynasty.",
+  "display": "pedestal",
+  "benches": [
+    {
+      "name": "Votive Stela",
+      "mat": "limestone",
+      "style": "NK-B",
+      "tools": [
+        "bronze chisel"
+      ],
+      "slots": [
+        {
+          "id": "1",
+          "shape": "arch",
+          "mark": "plain"
+        },
+        {
+          "id": "2",
+          "shape": "panel",
+          "mark": "glyph"
+        },
+        {
+          "id": "3",
+          "shape": "cartouche",
+          "mark": "cartouche"
+        },
+        {
+          "id": "4",
+          "shape": "plinth",
+          "mark": "plain"
+        }
+      ]
+    }
+  ],
+  "shards": [
+    {
+      "id": "a",
+      "shape": "arch",
+      "mark": "plain",
+      "mat": "limestone",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "b",
+      "shape": "panel",
+      "mark": "glyph",
+      "mat": "limestone",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "c",
+      "shape": "cartouche",
+      "mark": "cartouche",
+      "mat": "limestone",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "d",
+      "shape": "plinth",
+      "mark": "plain",
+      "mat": "limestone",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "e",
+      "shape": "panel",
+      "mark": "glyph",
+      "mat": "limestone",
+      "style": "MK-A",
+      "tool": "copper chisel"
+    },
+    {
+      "id": "f",
+      "shape": "cartouche",
+      "mark": "cartouche",
+      "mat": "limestone",
+      "style": "MK-A",
+      "tool": "copper chisel"
+    }
+  ],
+  "hints": [
+    "Material alone is not enough here.",
+    "Read the cartouche style on each look-alike.",
+    "Send shard e to storage (style A)."
+  ]
+}

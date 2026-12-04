@@ -1,0 +1,7 @@
+{
+  "requests": [
+    { "id": "egypt_nk3", "text": "Display 3 New Kingdom artifacts in Hall I", "kind": "display_style", "value": "NK-B", "count": 3, "coins": 2000, "rating": 0.2 },
+    { "id": "egypt_fakes2", "text": "Catch 2 forgeries before they reach the hall", "kind": "flag", "value": "", "count": 2, "coins": 1500, "rating": 0.1 },
+    { "id": "egypt_perfect3", "text": "Restore 3 artifacts with three stars", "kind": "perfect", "value": "", "count": 3, "coins": 2500, "rating": 0.2 }
+  ]
+}

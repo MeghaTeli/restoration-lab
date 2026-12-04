@@ -11,3 +11,12 @@
 
 - Day 02: packages, folders, case data, validator and CI.
 
+---
+
+# Dev log — Day 02 — 2026-12-04
+
+**Goal for today:** packages, folder layout, case data, validator and CI.
+
+## Done
+
+- Newtonsoft Json added; TDD folder layout created; case files, hall layout, tools and `.github/` copied.
