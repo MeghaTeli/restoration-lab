@@ -1,0 +1,115 @@
+{
+  "id": "M2",
+  "name": "Canopic Jar of Neferhotep",
+  "tier": "Mastery",
+  "teaches": "All three actions in one case; the case from the mockup.",
+  "display": "pedestal",
+  "benches": [
+    {
+      "name": "Canopic Jar of Neferhotep",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tools": [
+        "bronze chisel"
+      ],
+      "slots": [
+        {
+          "id": "1",
+          "shape": "lid",
+          "mark": "plain"
+        },
+        {
+          "id": "2",
+          "shape": "shoulder",
+          "mark": "glyph"
+        },
+        {
+          "id": "3",
+          "shape": "wall",
+          "mark": "glyph"
+        },
+        {
+          "id": "4",
+          "shape": "belly",
+          "mark": "glyph"
+        },
+        {
+          "id": "5",
+          "shape": "foot",
+          "mark": "plain"
+        }
+      ]
+    }
+  ],
+  "shards": [
+    {
+      "id": "a",
+      "shape": "lid",
+      "mark": "plain",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "b",
+      "shape": "shoulder",
+      "mark": "glyph",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "c",
+      "shape": "wall",
+      "mark": "glyph",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "d",
+      "shape": "belly",
+      "mark": "glyph",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "e",
+      "shape": "foot",
+      "mark": "plain",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "f",
+      "shape": "foot",
+      "mark": "plain",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tool": "rotary drill"
+    },
+    {
+      "id": "g",
+      "shape": "wall",
+      "mark": "glyph",
+      "mat": "limestone",
+      "style": "MK-A",
+      "tool": "copper chisel"
+    },
+    {
+      "id": "h",
+      "shape": "wall",
+      "mark": "glyph",
+      "mat": "alabaster",
+      "style": "MK-A",
+      "tool": "copper chisel"
+    }
+  ],
+  "hints": [
+    "Three shards claim the wall slot.",
+    "One look-alike differs only in cartouche style.",
+    "Flag shard f; its drill holes are identical."
+  ]
+}

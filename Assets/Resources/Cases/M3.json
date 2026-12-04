@@ -1,0 +1,115 @@
+{
+  "id": "M3",
+  "name": "Cosmetic Jar of Late Period",
+  "tier": "Mastery",
+  "teaches": "A new era: the case file changes the allowed tool and style.",
+  "display": "pedestal",
+  "benches": [
+    {
+      "name": "Cosmetic Jar of Late Period",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tools": [
+        "iron point"
+      ],
+      "slots": [
+        {
+          "id": "1",
+          "shape": "lid",
+          "mark": "plain"
+        },
+        {
+          "id": "2",
+          "shape": "neck",
+          "mark": "plain"
+        },
+        {
+          "id": "3",
+          "shape": "handle",
+          "mark": "lotus"
+        },
+        {
+          "id": "4",
+          "shape": "body",
+          "mark": "cartouche"
+        },
+        {
+          "id": "5",
+          "shape": "foot",
+          "mark": "plain"
+        }
+      ]
+    }
+  ],
+  "shards": [
+    {
+      "id": "a",
+      "shape": "lid",
+      "mark": "plain",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tool": "iron point"
+    },
+    {
+      "id": "b",
+      "shape": "neck",
+      "mark": "plain",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tool": "iron point"
+    },
+    {
+      "id": "c",
+      "shape": "handle",
+      "mark": "lotus",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tool": "iron point"
+    },
+    {
+      "id": "d",
+      "shape": "body",
+      "mark": "cartouche",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tool": "iron point"
+    },
+    {
+      "id": "e",
+      "shape": "foot",
+      "mark": "plain",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tool": "iron point"
+    },
+    {
+      "id": "f",
+      "shape": "body",
+      "mark": "cartouche",
+      "mat": "alabaster",
+      "style": "LP-C",
+      "tool": "diamond saw"
+    },
+    {
+      "id": "g",
+      "shape": "handle",
+      "mark": "lotus",
+      "mat": "alabaster",
+      "style": "NK-B",
+      "tool": "bronze chisel"
+    },
+    {
+      "id": "h",
+      "shape": "neck",
+      "mark": "plain",
+      "mat": "granite",
+      "style": "LP-C",
+      "tool": "iron point"
+    }
+  ],
+  "hints": [
+    "This workshop used iron points, not bronze.",
+    "The bronze-chiselled handle is genuine but New Kingdom.",
+    "Send shard g to storage."
+  ]
+}
