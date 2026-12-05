@@ -1,0 +1,67 @@
+// Assets/Scripts/Presentation/Player/PlayerController.cs
+// Moves the conservator, finds the nearest usable station and triggers it.
+using UnityEngine;
+
+namespace RL.Presentation
+{
+    [RequireComponent(typeof(Rigidbody2D))]
+    public class PlayerController : MonoBehaviour
+    {
+        public CharacterSprite body;
+        public CarryStack stack;
+        public float speed = RL.Core.Balance.PlayerSpeed;
+
+        public static PlayerController I { get; private set; }
+        public Station Nearest { get; private set; }
+
+        Rigidbody2D _rb;
+        Vector2 _move;
+        float _stepTimer;
+
+        void Awake()
+        {
+            I = this;
+            _rb = GetComponent<Rigidbody2D>();
+            _rb.gravityScale = 0f;
+            _rb.freezeRotation = true;
+            _rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+            _rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+        }
+
+        void Update()
+        {
+            _move = InputReader.Move();
+            if (body != null) { body.Velocity = _move; body.Carrying = Game.I.Save.carriedShards > 0 || Game.I.CarryingArtifact; }
+            if (stack != null) stack.Show(Game.I.Save.carriedShards, Game.I.CarryingArtifact ? Game.I.Save.carriedArtifact[0] : null);
+
+            Nearest = FindNearest();
+            if (InputReader.ActionPressed() && Nearest != null)
+            {
+                var v = Nearest.CurrentVerb();
+                if (!v.IsNone && v.Enabled) Nearest.Use();
+            }
+
+            if (_move.sqrMagnitude > 0.01f)
+            {
+                _stepTimer -= Time.deltaTime;
+                if (_stepTimer <= 0f) { AudioManager.Play("footstep"); _stepTimer = 0.38f; }
+            }
+        }
+
+        void FixedUpdate() => _rb.linearVelocity = _move * speed;
+
+        Station FindNearest()
+        {
+            Station best = null; float bestD = float.MaxValue;
+            Vector2 p = transform.position;
+            foreach (var s in Station.All)
+            {
+                float d = s.CellDistance(p);
+                if (d > s.reach || d >= bestD) continue;
+                if (s.CurrentVerb().IsNone) continue;
+                best = s; bestD = d;
+            }
+            return best;
+        }
+    }
+}
