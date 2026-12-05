@@ -346,9 +346,14 @@ namespace RL.EditorTools
             glow.transform.localScale = new Vector3(0.45f, 0.22f, 1f);
             glow.sortingOrder = 101; glow.enabled = false;
             p.glow = glow;
-            float top = standInTop >= 0f ? standInTop : p.cabinet ? 0.35f : placeholder ? 0.12f : 0.45f;
-            var art = Renderer("Artifact", t, null, "World", t.position + new Vector3(0, top, 0));
-            art.transform.localScale = Vector3.one * (p.cabinet ? 0.45f : 0.7f);
+            // top = height of the surface the artifact stands on: the pedestal's top, or the middle board of the
+            // arched cabinet shelf (measured on the Baked sprites).
+            float top = standInTop >= 0f ? standInTop : p.cabinet ? 0.58f : placeholder ? 0.12f : 0.45f;
+            float scale = p.cabinet ? 0.6f : 0.9f;
+            // Artifact sprites stand 0.25 units above their pivot (cell centre above the cell's bottom corner,
+            // Tools/art/artifacts_spec.txt), so lower the sprite by that much to put its foot on the surface.
+            var art = Renderer("Artifact", t, null, "World", t.position + new Vector3(0, top - 0.25f * scale, 0));
+            art.transform.localScale = Vector3.one * scale;
             art.sortingOrder = 5;
             p.artifact = art;
             var lightGo = new GameObject("Spot");

@@ -86,20 +86,60 @@ def turn(V, deg):
 
 
 # ---------------------------------------------------------------- render
+def _lathe(profile, segs, sx=1.0, sz=1.0, caps=True):
+    """Surface of revolution around the vertical axis. profile = [(radius, height), ...] from bottom to top;
+    a radius > 0 at either end gets a flat cap. sx, sz stretch it (an oval scarab body)."""
+    V, T = [], []
+    for r, y in profile:
+        for k in range(segs):
+            a = 2 * math.pi * k / segs
+            V.append([math.cos(a) * r * sx, y, math.sin(a) * r * sz])
+    for i in range(len(profile) - 1):
+        for k in range(segs):
+            a, b = i * segs + k, i * segs + (k + 1) % segs
+            T += [[a, b, b + segs], [a, b + segs, a + segs]]
+    for end in (0, len(profile) - 1) if caps else ():
+        if profile[end][0] > 0:
+            c = len(V); V.append([0.0, profile[end][1], 0.0])
+            for k in range(segs):
+                T.append([c, end * segs + k, end * segs + (k + 1) % segs])
+    return V, T
+
+
 def box_model(desc):
-    """'box:' models for clean shapes the kits lack (walls, plinths, partitions, floor tiles).
-    desc = part+part+...; part = sx,sy,sz[@ox,oy,oz][*RRGGBB]: a box sx wide (along columns), sy tall, sz deep
-    (along rows), its bottom centre at ox,oy,oz from the footprint centre on the floor. Sizes in tiles, not re-centred."""
+    """'box:' models for clean shapes the kits lack (walls, plinths, partitions, floor tiles, artifacts).
+    desc = part+part+...; each part ends with an optional [@ox,oy,oz][*RRGGBB]: its bottom centre at ox,oy,oz from
+    the footprint centre on the floor (tiles, not re-centred), and its colour.
+      sx,sy,sz                    a box sx wide (along columns), sy tall, sz deep (along rows)
+      lathe=r/y/r/y/...[~sx,sz]   a turned shape (jar, bowl, lid): radius/height pairs from the bottom up
+      ring=r/y/r/y/...[~sx,sz]    the same without end caps (a painted band around a jar)
+      ball=rx,ry,rz               an ellipsoid standing on its bottom point (heads, scarab backs)"""
     V, T, M, mtl = [], [], [], {}
     for k, part in enumerate(desc.split("+")):
         part, _, col = part.partition("*")
         dims, _, off = part.partition("@")
-        sx, sy, sz = (float(v) for v in dims.split(","))
         ox, oy, oz = (float(v) for v in off.split(",")) if off else (0.0, 0.0, 0.0)
         col = col or "FFFFFF"
         name = "box%d" % k
         mtl[name] = {"kd": tuple(int(col[i:i + 2], 16) / 255 for i in (0, 2, 4)), "map": None}
         b = len(V)
+        if dims.startswith(("lathe=", "ring=", "ball=")):
+            caps = not dims.startswith("ring=")
+            if dims.startswith(("lathe=", "ring=")):
+                body, _, st = dims.split("=", 1)[1].partition("~")
+                nums = [float(v) for v in body.split("/")]
+                prof = list(zip(nums[0::2], nums[1::2]))
+                psx, psz = (float(v) for v in st.split(",")) if st else (1.0, 1.0)
+            else:
+                rx, ry, rz = (float(v) for v in dims[5:].split(","))
+                prof = [(math.sin(math.pi * i / 10), ry * (1 - math.cos(math.pi * i / 10))) for i in range(11)]
+                psx, psz = rx, rz
+            pv, pt = _lathe(prof, 20, psx, psz, caps)
+            V += [[x + ox, y + oy, z + oz] for x, y, z in pv]
+            T += [[b + i for i in t] for t in pt]
+            M += [name] * len(pt)
+            continue
+        sx, sy, sz = (float(v) for v in dims.split(","))
         for y in (oy, oy + sy):
             for z in (oz - sz / 2, oz + sz / 2):
                 for x in (ox - sx / 2, ox + sx / 2):

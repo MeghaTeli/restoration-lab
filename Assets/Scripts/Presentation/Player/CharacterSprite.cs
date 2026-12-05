@@ -23,7 +23,13 @@ namespace RL.Presentation
         [Tooltip("Body bob while walking, in world units (adds life to 4-frame walks)")] public float bob = 0.03f;
 
         public Vector2 Velocity;      // set by the mover every frame
-        public bool Carrying;
+        public bool Carrying;         // set by CarryStack.Show: holds the tray even when standing still
+
+        /// <summary>For CarryStack: which view is showing, whether it is mirrored, and the bob this frame.</summary>
+        public bool TwoWay => directions.Length > 0 && directions.Length < 8;
+        public bool FacingBack { get; private set; }
+        public bool Flipped => _sr != null && _sr.flipX;
+        public float BobOffset { get; private set; }
 
         SpriteRenderer _sr;
         Vector3 _base;
@@ -45,6 +51,7 @@ namespace RL.Presentation
             if (frames != null && frames.Length > 0) _sr.sprite = frames[(int)_t % frames.Length];
             _sr.flipX = flip;
             float y = moving ? Mathf.Abs(Mathf.Sin(_t * Mathf.PI / 2f)) * bob : Mathf.Sin(Time.time * 2f) * bob * 0.25f;
+            BobOffset = y;
             transform.localPosition = _base + new Vector3(0f, y, 0f);
         }
 
@@ -59,9 +66,11 @@ namespace RL.Presentation
                 // 2-direction art: up-ish directions use the back view, left-ish directions flip.
                 bool back = _dir == 1 || _dir == 2 || _dir == 3;
                 d = directions[Mathf.Min(back ? 1 : 0, directions.Length - 1)];
+                FacingBack = back && directions.Length > 1;
                 flip = _dir == 3 || _dir == 4 || _dir == 5;
             }
-            Sprite[] f = !moving ? d.idle : (Carrying && d.carry.Length > 0 ? d.carry : d.walk);
+            // Carrying: keep the tray in the hands when standing still too (first carry frame), not the empty-handed idle.
+            Sprite[] f = Carrying && d.carry.Length > 0 ? (moving ? d.carry : new[] { d.carry[0] }) : (moving ? d.walk : d.idle);
             if (f == null || f.Length == 0) f = d.idle;
             return (f, flip);
         }
