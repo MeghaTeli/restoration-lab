@@ -45,14 +45,14 @@ namespace RL.Presentation
 
         public override string Bubble()
         {
-            if (!Owned) return "1,500";
+            if (!Owned) return "Bench 2 · " + UIFactory.Coins(Balance.Unlock("bench2").Cost);
             if (benchIndex == 1 && (G.ActiveCase == null || !G.ActiveCase.IsTwin)) return null;
-            if (G.Save.waiting.Count > 0) return "Ready";
+            if (G.Save.waiting.Count > 0) return "Artifact ready";
             if (G.ActiveCase == null) return null;
-            if (!G.CaseOpenable) return G.ShardsDelivered + "/" + G.ShardsRequired;
+            if (!G.CaseOpenable) return "Shards " + G.ShardsDelivered + "/" + G.ShardsRequired;
             return G.ActiveState.FilledCount + "/" + G.ActiveCase.SlotCount;
         }
 
-        public override Color BubbleColor => !Owned ? Palette.Ink : G.Save.waiting.Count > 0 ? Palette.Gold : Palette.Teal;
+        public override Color BubbleColor => !Owned ? Palette.Glass : G.Save.waiting.Count > 0 ? Palette.Gold : Palette.Glass;
     }
 }

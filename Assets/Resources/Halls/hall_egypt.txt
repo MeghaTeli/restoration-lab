@@ -1,69 +1,89 @@
-# Restoration Lab - Hall I (Ancient Egypt) layout, 14 x 14 cells.
-# Read by HallBuilder.cs (Unity menu: Restoration Lab > Build Hall From Layout)
-# and by Tools/art/preview_hall.py. Column c runs left to right along the
-# back-right wall, row r runs top to bottom along the back-left wall (LDD section 2).
-#
-# [floor]   one letter per cell, defined in [tiles]
-# [tiles]   letter  sprite  tint (hex colour multiplied with the sprite; FFFFFF = unchanged)
-# [objects] one glyph per cell, "." = nothing, "+" = covered by the anchor up-left of it
-# [legend]  glyph  role  size  sprite  facing  blocks
-#           sprite = Pack:name (Kenney, from Assets/Art/Kenney/<Pack>/Isometric/<name>_<facing>.png)
-#                 or Own:name (Assets/Art/Sprites/Props/<name>.png, painted in Krita)
-#           An Own: sprite that does not exist yet is replaced by a tinted Prototype block.
-# [walls]   sprite and facing for the back-right wall (outside row -1) and back-left wall (outside column -1)
+# Restoration Lab - Hall I (Ancient Egypt) layout v3, 14 x 14 cells.
+# Uses the baked sprite pack (Baked: and Own: sprites made by Tools/art/make_sprite_pack.py).
+# Same stations, coordinates and walkway as v1/v2, so no code changes and the cases are unchanged.
+# Format: see the comment block in hall_egypt.txt (v1).
 
 [floor]
-ddddspppppssss
-ddddspppppssss
-ddddspppppssss
-ddddspppppssss
-ddddspppppssss
-ssssssssssssss
-sssssmmmmmmmmm
-sssssmmmmmmmmm
-sssssmmmmmmmmm
-sssssmmmmmmmmm
-sssssmmmmmmmmm
-sssssmmmmmmmmm
-sssssmmmmmmmmm
-sssssmmmmmmmmm
+ddddwpppppssss
+ddddwpppppssss
+ddddwpppppssss
+ddddwpppppssss
+ddddwpppppssss
+wwwwwwwwwwwwww
+ssssmmmmmmmmmm
+ssssmmmmmmmmmm
+ssssmmmmmmmmmm
+ssssmmmmmmmmmm
+ssssmmmmmmmmmm
+ssssmmmmmmmmmm
+ssssmmmmmmmmmm
+ssssmmmmmmmmmm
 
 [tiles]
-d  Dungeon:dirt   FFFFFF
-p  Dungeon:planks FFFFFF
-m  Dungeon:stone  FFF6EA
-s  Dungeon:stone  D9CDBD
+d  Dungeon:dirt      F4D9A8
+p  Dungeon:planks    FFFFFF
+w  Dungeon:stone     C9B394
+m  Dungeon:stone     FFF6EA
+s  Dungeon:stone     D9CDBD
 
 [objects]
-C+.C+...SK....
-++.++.B++.....
-........+..D+.
-.M+...b+...GG.
-.++...........
+C+tC+katSKaiWW
+++.++.B++....j
+~.u.....+Z.D+.
+xhog..b+...GGQ
+yep..i...i....
 ..............
-.............~
-T+....P..P..P.
-++.$..........
-.RR...........
-.RR...P..P..P.
-.RR...........
-.RR...........
-.RR.~........~
+w....O..O..O.~
+T+....Pn.Pn.P.
+++.$.........U
+fRR..ELLLELLLY
+vRRN..Pn.Pn.P.
+wRR+.X........
+YRRY...V+.V+..
+.RR.~OF.OF.O.~
 
 [legend]
-C  crate        2x2  Dungeon:woodenCrates     S  yes
-M  mound        2x2  Own:mound                S  yes
-B  bench        2x1  Library:longTable        E  yes
-b  bench2       2x1  Library:longTable        E  locked
-S  shelf        1x3  Library:bookcaseWideEmpty S  yes
-K  cabinet      1x1  Library:displayCase      S  yes
-D  desk         2x1  Dungeon:tableShort       E  yes
-G  carpet_desk  1x1  Library:floorCarpetSmall S  no
-T  booth        2x2  Own:ticket_booth         S  yes
-$  cash         1x1  Own:cash_pile            S  no
-P  pedestal     1x1  Own:pedestal             S  yes
-R  carpet       1x1  Library:floorCarpet      E  no
-~  palm         1x1  Own:palm                 S  yes
+C  crate        2x2  Baked:crate               S  yes
+B  bench        2x1  Own:workbench             S  yes
+b  bench2       2x1  Own:workbench             S  locked
+S  shelf        1x3  Baked:bookcase            W  yes
+K  cabinet      1x1  Baked:shelf_arch          N  yes
+D  desk         2x1  Own:table_large           S  yes
+G  carpet_desk  1x1  Baked:carpet_eye          N  no
+T  booth        2x2  Own:ticket_booth          S  yes
+$  cash         1x1  Baked:cash_pile           S  no
+P  pedestal     1x1  Baked:museum_pedestal     S  yes
+R  carpet       1x1  Baked:carpet_runner       N  no
+L  runner       1x1  Baked:carpet_runner       E  no
+E  runner       1x1  Baked:carpet_eye          E  no
+~  palm         1x1  Baked:potted_palm         S  yes
+k  decor        1x1  Baked:barrel              S  yes
+t  torch        1x1  Baked:wall_torch          N  yes
+a  banner       1x1  Baked:wall_banner         N  yes
+f  torch        1x1  Baked:wall_torch          W  yes
+w  banner       1x1  Baked:wall_banner         W  yes
+i  decor        1x1  Baked:candle_stand        S  yes
+F  brazier      1x1  Baked:brazier             S  yes
+W  decor        1x1  Baked:bookcase            N  yes
+j  decor        1x1  Baked:book_stand          S  yes
+Z  decor        1x1  Baked:shelf_bottles       W  yes
+Q  decor        1x1  Baked:cabinet             W  yes
+u  dig          1x1  Baked:shovel_dirt         S  no
+x  dig          1x1  Baked:rocks               S  yes
+h  dig          1x1  Baked:rubble              S  yes
+o  dig          1x1  Baked:pot_shards          S  no
+g  dig          1x1  Baked:pickaxe             S  no
+y  dig          1x1  Baked:bucket              S  yes
+e  dig          1x1  Baked:sack                S  yes
+p  dig          1x1  Baked:clay_pot            S  yes
+O  column       1x1  Baked:column_large        S  yes
+n  decor        1x1  Baked:info_stand          S  yes
+U  decor        1x1  Baked:urn_round           S  yes
+Y  obelisk      1x1  Baked:carved_obelisk      S  yes
+v  decor        1x1  Baked:vase_tall           S  yes
+X  relic        1x1  Baked:sarcophagus         E  yes
+V  seat         2x1  Own:visitor_bench         S  yes
+N  sign         1x2  Own:entrance_sign_W       W  yes
 
 [walls]
 right  Dungeon:stoneWall  N

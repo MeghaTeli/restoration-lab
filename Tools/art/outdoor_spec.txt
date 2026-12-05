@@ -1,0 +1,27 @@
+# Outdoor sprites around the museum (desert oasis), rendered by render_props.py into Assets/Art/Sprites/Rendered.
+# Models: Kenney Nature Kit (CC0). Ground tiles are box: shapes. Placed by Tools/art/make_outside.py.
+# Columns are separated by two or more spaces (see render_props.py).
+
+# ---- ground: sand sits a little lower than the hall floor (top 0.07 vs 0.127), so the museum reads as a raised slab
+sand_a         box:1,0.07,1*E3C48E                                    -   0   s1   1x1
+sand_b         box:1,0.07,1*E6C792                                    -   0   s1   1x1
+sand_c         box:1,0.07,1*E0C18B                                    -   0   s1   1x1
+sand_ripple    box:1,0.07,1*E3C48E+0.8,0.075,0.06@0,0,-0.25*D4B079+0.8,0.075,0.06@0,0,0.1*D4B079   -   0   s1   1x1
+path_tile      box:1,0.085,1*BBA184+0.96,0.095,0.96*E6D8C0                -   0   s1   1x1
+grass_tile     box:1,0.075,1*C9B46A+0.9,0.08,0.9*A7B05C                   -   0   s1   1x1
+
+# ---- plants
+palm_tall   kenney_nature-kit/Models/OBJ format/tree_palmTall.obj   -   0   h2.6   1x1   leafsGreen=!5E9B3F,woodBark=!A8794E
+palm_bend   kenney_nature-kit/Models/OBJ format/tree_palmBend.obj   -   0   h2.2   1x1   leafsGreen=!5E9B3F,woodBark=!A8794E
+palm_bend_r   kenney_nature-kit/Models/OBJ format/tree_palmBend.obj   -   90   h2.2   1x1   leafsGreen=!5E9B3F,woodBark=!A8794E
+palm_short   kenney_nature-kit/Models/OBJ format/tree_palmDetailedShort.obj   -   0   h1.6   1x1   leafsGreen=!5E9B3F,woodBark=!A8794E
+cactus_tall   kenney_nature-kit/Models/OBJ format/cactus_tall.obj   -   0   h1.1   1x1   leafsGreen=!5F8F45
+cactus_short   kenney_nature-kit/Models/OBJ format/cactus_short.obj   -   45   h0.6   1x1   leafsGreen=!6A9A4C
+grass_dry   kenney_nature-kit/Models/OBJ format/grass_large.obj   -   0   h0.35   1x1   grass=!B5A55A
+grass_green   kenney_nature-kit/Models/OBJ format/grass.obj   -   0   h0.3   1x1   grass=!86A84C
+bush_dry   kenney_nature-kit/Models/OBJ format/plant_bushSmall.obj   -   0   h0.35   1x1   grass=!8E9A4C
+
+# ---- rocks (sandstone)
+rock_big   kenney_nature-kit/Models/OBJ format/rock_largeA.obj   -   0   w0.9   1x1   dirt=!D2A273,grass=!C99A6B
+rock_flat   kenney_nature-kit/Models/OBJ format/rock_smallFlatA.obj   -   0   w0.6   1x1   dirt=!CFA275,grass=!C29468
+rock_tall   kenney_nature-kit/Models/OBJ format/stone_tallB.obj   -   0   h0.9   1x1   stone=!DDB88A,_defaultMat=!DDB88A
