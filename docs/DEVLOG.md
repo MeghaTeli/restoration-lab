@@ -36,3 +36,33 @@
 
 - [x] Test Runner EditMode: 7/7 passed
 - [x] Console: no errors
+
+---
+
+# Dev log — Day 04 — 2026-12-05
+
+**Goal for today:** `CaseRules` decides every shard exactly like the Python validator; rules and parity tests.
+
+## Done
+
+- `CaseRules.cs`, `Feedback.cs`, `CaseRulesTests.cs`, `ParityTests.cs`.
+- Player settings: Resizable Window on (Windows landscape target).
+
+## Broke / surprised me
+
+| Problem | Cause | Fix | Time lost |
+|---|---|---|---|
+| The guide's Step 6 swap (fit search before the modern-tool check) made no test fail | A shard with a modern tool never fits a slot, because benches only list ancient tools, so it still reaches the flag check | Moved the modern-tool check after the "store by shape" check instead | 10 min |
+
+## Decisions (and why)
+
+- Target is Windows only, landscape (desktop and laptop). The UI will use a 1920x1080 reference, not the guide's 1080x1920.
+
+## Verification
+
+- [x] Test Runner EditMode: 21/21 passed (Unity)
+- [x] Parity proven: with the modern-tool check moved after the store check, 4 tests fail (`T3_ShardD_IsAForgery`, `Place_Forgery_IsRefusedWithToolClue`, `Store_Forgery_IsRefusedWithoutMistake`, `EveryCase_MatchesPythonValidator`); restored, all green.
+
+## Interview note
+
+> The parity test runs the C# rules and the Python validator's answers over every case, so a rule changed in one language and not the other fails the build.
