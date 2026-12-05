@@ -1,0 +1,14 @@
+{
+    "name": "RL.Editor",
+    "rootNamespace": "RL.EditorTools",
+    "references": [ "RL.Core" ],
+    "includePlatforms": [ "Editor" ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
