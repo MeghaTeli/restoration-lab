@@ -1,0 +1,81 @@
+# Restoration Lab - Hall I (Ancient Egypt) layout, 14 x 14 cells.
+# Read by HallBuilder.cs (Unity menu: Restoration Lab > Build Hall From Layout)
+# and by Tools/art/preview_hall.py. Column c runs left to right along the
+# back-right wall, row r runs top to bottom along the back-left wall (LDD section 2).
+#
+# [floor]   one letter per cell, defined in [tiles]
+# [tiles]   letter  sprite  tint (hex colour multiplied with the sprite; FFFFFF = unchanged)
+# [objects] one glyph per cell, "." = nothing, "+" = covered by the anchor up-left of it
+# [legend]  glyph  role  size  sprite  facing  blocks
+#           sprite = Pack:name (Kenney, from Assets/Art/Kenney/<Pack>/Isometric/<name>_<facing>.png)
+#                 or Own:name (Assets/Art/Sprites/Props/<name>.png, painted in Krita)
+#                 or Art:name (Assets/Art/Sprites/Rendered/<name>.png, rendered from free CC0 3D kits by
+#                    Tools/art/render_props.py from Tools/art/props_spec.txt); Own: and Art: are placed once per footprint
+#           An Own: sprite that does not exist yet is replaced by a Kenney stand-in (STAND_INS in SceneBuilder.cs
+#           and preview_hall.py), or by a tinted Prototype block if it has none.
+#           role "decor" = furniture with no job; it only blocks walking.
+#           Floors and walls may also use Art: sprites.
+# [walls]   sprite and facing for the back-right wall (outside row -1) and back-left wall (outside column -1)
+
+
+[floor]
+ccccspppppgggg
+ccccspppppgggg
+ccccspppppgggg
+ccccspppppgggg
+ccccspppppgggg
+ssssssssssssss
+sssssggggggggg
+sssssggggggggg
+sssssggggggggg
+sssssggggggggg
+sssssggggggggg
+sssssggggggggg
+sssssggggggggg
+sssssggggggggg
+
+[tiles]
+c  Art:floor_concrete  FFFFFF
+s  Art:floor_stone     FFFFFF
+p  Art:floor_lab       FFFFFF
+g  Art:floor_oak       FFFFFF
+
+[objects]
+C+.C+...SK...Y
+++.++.B++.v...
+........+.vD+.
+.M+...b+......
+.++...........
+hh.hhhh.hhh.hh
+Y....l.......Y
+T+....P..P..P.
+++.$..........
+........k+....
+......P..P..P.
+.o+...........
+.t...e..e..e..
+.....l.......Y
+
+[legend]
+C  crate        2x2  Art:boxes          S  yes
+M  mound        2x2  Art:mound          S  yes
+B  bench        2x1  Art:lab_table      S  yes
+b  bench2       2x1  Art:lab_table      S  locked
+S  shelf        1x3  Art:cabinet_long   S  yes
+K  cabinet      1x1  Art:showcase       S  yes
+D  desk         2x1  Art:desk           S  yes
+T  booth        2x2  Art:reception      S  yes
+$  cash         1x1  Art:cash_pile      S  no
+P  pedestal     1x1  Art:plinth         S  yes
+e  exhibit      1x1  Art:vitrine        S  yes
+h  wall         1x1  Art:partition      S  yes
+v  wall         1x1  Art:partition_v    S  yes
+Y  decor        1x1  Art:plant          S  yes
+l  decor        1x1  Art:lamp           S  yes
+k  decor        2x1  Art:bench_seat     S  yes
+o  decor        2x1  Art:sofa           S  yes
+t  decor        1x1  Art:coffee_table   S  yes
+
+[walls]
+right  Art:wall_right  N
+left   Art:wall_left   W

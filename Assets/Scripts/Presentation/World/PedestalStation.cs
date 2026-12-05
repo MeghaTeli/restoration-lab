@@ -54,7 +54,7 @@ namespace RL.Presentation
             G.DisplayArtifact(G.Save.carriedArtifact[0], Top);
         }
 
-        public override string Bubble() => IsTarget() ? "+" : null;
-        public override Color BubbleColor => Palette.Gold;
+        public override string Bubble() => IsTarget() ? "Next display" : null;
+        public override Color BubbleColor => Palette.Glass;
     }
 }

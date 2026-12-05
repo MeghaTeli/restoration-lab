@@ -164,3 +164,68 @@
 
 - [x] Console: no errors after the asmdef fix
 - [x] Test Runner EditMode: 35/35 passed
+
+---
+
+# Dev log — Day 10 — 2026-12-05
+
+**Goal for today:** HUD, scene builder, first playable hall.
+
+## Done
+
+- `Hud.cs`, `VirtualJoystick.cs`, `RLMenu.cs`, `SceneBuilder.cs`, final `RL.Editor.asmdef`.
+
+## Decisions (and why) — Windows landscape, visible in edit mode
+
+- HUD canvas: reference 1920x1080 (guide: 1080x1920), match 0.5. Hall progress card moved top-right beside the pills; curator card, toast and side buttons moved up to fit 1080 high. Fits 1366x768, 16:10 and 4:3.
+- Case sheet: three columns (case facts | slots | shard tray, clues, Flag/Store) instead of a stacked phone sheet. Tray cells 124x112 so 14 shards (E2) fit in 3 rows.
+- Panels: centred column (60% wide) instead of full width; vibration toggle only on phones; how-to-play mentions mouse-wheel zoom.
+- On-screen joystick only with a touchscreen.
+- `Hud.BuildLayout()` and `CaseSheet.Build()` need no game state, so `SceneBuilder` saves a HUD preview (with sample numbers) and the hidden case sheet into the scene: the UI is visible in the Scene view without Play. At Play the preview is replaced.
+- Editor camera starts at the landscape play size (4.2) so the Scene/Game view matches Play.
+- `RLMenu` Set Up Project: Windows player settings (borderless full screen at native resolution, resizable 1920x1080 window, run in background, company name "Megha Teli"); WebGL and Android builds removed.
+- `RL.Editor.asmdef` also references `Unity.RenderPipelines.Universal.2D.Runtime` (SceneBuilder uses `Light2D`, same Unity 6.3 change as Day 09).
+
+## Visual pass (after first play)
+
+First play looked blurry, dull and empty: orange placeholder blocks, one big bare floor, the player hard to spot, stations blending in, HUD covering the hall. Changes:
+
+- **Sharper art:** `SpriteImportRules` v2. World art now has mipmaps (Kaiser filter) with trilinear filtering and BC7 compression; UI is uncompressed. Cause of the blur: 256 px tiles shown at ~128 px with no mipmaps, plus normal compression and a Game view scale below 1x.
+- **No orange blocks:** Kenney stand-ins for unpainted Own: props (`StandIns` in `SceneBuilder.cs`, `STAND_INS` in `preview_hall.py`): stone columns as pedestals (artifact on top), decorated table as ticket booth, open chest as cash, candle stands as palms, wooden pile as dig mound. Your own art still wins once it exists.
+- **Rooms:** half-walls with doorways between dig site, lab, office and the exhibit hall; bookcases, barrels, display cases, candle stands; a bordered exhibit floor with a red runner; the lab bench is a decorated table. Every station is still reachable (tests 35/35 and a reachability check).
+- **Colour and light:** brighter neutral global light, warm point lights on candle stands, post-processing profile `Assets/Settings/HallPostFx.asset` (contrast, saturation, soft bloom, light vignette).
+- **Player and stations stand out:** `PlayerHighlight.cs` — pulsing teal ring and a soft light on the player, gold ring under the station the action button refers to.
+- **HUD:** smaller, semi-transparent cards (pills 228x62, hall card 420x92, curator 350x140), smaller action button, bubbles and coin pops.
+- **Stations no longer blend in:** coloured floor markers under every station (`Tools/art/make_markers.py` → `Assets/Art/Markers/pad_WxH.png`, placed by `SceneBuilder.AddMarker`): orange crates, teal benches (faint until Bench 2 is bought), purple desk, green ticket booth, gold pedestals and cabinet. The lab floor is now pale blue-grey tiles (`Prototype:floor` tinted D5E2E4) so the wooden tables contrast with it.
+
+## Modern museum look (props rendered from free 3D kits)
+
+A torch-lit, fully furnished version was tried first (banners, candle stands, stone, palms); it looked cluttered and old-fashioned, so the hall is now a clean modern museum with far less decoration.
+
+- **`Tools/art/render_props.py`**: a small numpy software renderer that turns OBJ models, and simple `box:` shapes, into isometric sprites with Kenney's exact camera (30° down, 45° turned, 256 px per tile, bottom-centre pivot at the front cell's bottom corner). Flat shading, 3x supersampling, textures or material colours, optional tints. No Unity needed. Every sprite and its size/turn/colour is listed in `Tools/art/props_spec.txt`; output `Assets/Art/Sprites/Rendered/`.
+- **Look:** pale tiled floors with thin grout (stone lobby, oak gallery, blue-grey lab, concrete storage), white walls with grey skirting, low white partitions with oak caps, white plinths, glass vitrines, a white-and-oak reception desk with a teal stripe, white lab tables, an oak desk with a monitor, a white storage cabinet, cardboard boxes on pallets; Kenney Furniture Kit sofa, glass coffee table, potted plants and floor lamps. Coin pile (Quaternius) and dig mound (Kenney Graveyard rocks) kept.
+- **New sprite kind `Art:name`** in the hall layout, for props, floors and walls: placed once per footprint like `Own:` (`LegendEntry.IsOwn` covers both). `SceneBuilder.RenderedTops` gives artifact heights on the plinth and showcase; `LightHeights` puts a soft light in each floor lamp.
+- **Layout:** stations unchanged; decoration cut to 4 plants, 2 lamps, a gallery bench and a lobby sofa corner. New role `decor` = furniture with no job. Reachability re-checked (all stations reachable from the entrance; tests 35/35).
+- **Spawn fix:** player, digger and courier started inside blocked cells; moved to free floor (3,6), (3,3), (7,6).
+- **Light:** neutral global light 1.0; post-processing toned down (contrast 6, saturation 4, faint bloom, light vignette) and re-applied on every scene build.
+
+## Hall I sprite pack v3 (Egyptian design) - current look
+
+The modern version was replaced by the developer's own Hall I sprite pack v3 and its layout.
+
+- 44 baked props in `Assets/Art/Kenney/Baked/Isometric/` (`Baked:<name>`, 4 facings, soft baked shadows) and multi-tile props in `Assets/Art/Sprites/Props/` (`Own:` ticket booth, workbench, large table, visitor bench, entrance sign). All rendered from CC0 Quaternius and Kenney kits by `Tools/art/make_sprite_pack.py`.
+- `hall_egypt.txt` v3: dig site with crates, rubble and tools; plank lab with bookcases; gallery with sandstone columns, white pedestals with info stands, red Eye of Horus runner, obelisks, palms, braziers, wall torches and banners; lobby with market-stall ticket booth and "Preserve, Explore, Learn" sign. Same stations and coordinates; no dig mound (it was only a stand-in name). All 14 stations reachable, spawns on free cells, tests 35/35.
+- Lights: `SceneBuilder.LightHeights` now matches sprite names without the facing suffix and adds a warm point light at every `candle_stand`, `wall_torch` and `brazier`. Global light 0.88, slightly warm; torch lights radius 1.8, intensity 0.55 (softer than the earlier torch-lit attempt).
+- The modern layout is kept at `Tools/art/layouts/hall_egypt_modern.txt` (its sprites stay in `Assets/Art/Sprites/Rendered/`); copy it over `Assets/Resources/Halls/hall_egypt.txt` and rebuild the scene to switch back.
+
+## Game UI rebuild (from the Game UI design PDF)
+The hall stays exactly as the v3 pack left it; only the interface changed.
+- HUD: dark glass pills for coins, rating and visitors (top-left), hall progress card (top-centre), curator request card with reward chips, side buttons for Journal, Upgrades (badge = upgrades you can afford) and Staff, a gold action button with a context line above it. World bubbles and the "shards in hand" tag use the same pills.
+- Case sheet: full-screen dark sheet. Case file on the left (material, era, allowed tool marks, the forgery warning, mistakes), the artifact's slots stacked in the middle (slot width follows its shape; matching slots glow gold for the selected shard), shards on the bench and the selected shard's clue tiles on the right, with Place / Storage / Flag forgery.
+- Upgrades: one panel with "Robot & lab" and "Staff" tabs, three-column cards showing what changes (6 → 8 and so on) and a gold price button when affordable.
+- Case restored: new card (Game.CaseRestored event) with stars, mistakes / forgeries / hints, the artifact, and only rewards the game really gives.
+- Left out on purpose: the phone layout (game is Windows landscape), ad buttons, a coin shop and level/hall screens that do not exist yet.
+
+## Human cast v2 and the desert outside
+- Characters: Maya (player), Omar (Digger), Leo (Courier), Sam behind the ticket booth, Dr. Nadia beside the upgrades desk and four visitor looks, each with their own 18 frames in `Assets/Art/Sprites/Characters/<who>/`. The colour tints on staff and visitors are gone (they coloured the skin too). The pack's generator scripts are in `Tools/art/people/`.
+- Outside: no more dark void. `Tools/art/make_outside.py` writes `Assets/Resources/Halls/outside_egypt.txt`: a ring of sand 14 cells wide, a stone path out of the entrance lined with palms, four oasis patches, and scattered cacti, dry grass and sandstone rocks (only low ones near the open front edges so nothing hides the hall). Sprites come from the CC0 Kenney Nature Kit through `render_props.py` (`Tools/art/outdoor_spec.txt`; the renderer gained `material=!HEX` to replace a colour). The camera background is a warm haze. Preview: `docs/hall_preview_outside.png`.

@@ -8,10 +8,9 @@ namespace RL.Presentation
 {
     public class VisitorSpawner : MonoBehaviour
     {
-        [Tooltip("Prefab-like template (disabled in the scene) with PathWalker + CharacterSprite")]
-        public GameObject template;
+        [Tooltip("Prefab-like templates (disabled in the scene) with PathWalker + CharacterSprite, one per visitor look")]
+        public GameObject[] templates;
         public Vector2Int entrance = new Vector2Int(1, 13);
-        public Color[] outfits = { Palette.Hex("D1495B"), Palette.Hex("7B5EA7"), Palette.Hex("3C8DBC"), Palette.Hex("E07A2F"), Palette.Hex("6D8F5E"), Palette.Hex("B56576") };
         int _alive;
 
         IEnumerator Start()
@@ -27,10 +26,9 @@ namespace RL.Presentation
 
         void Spawn()
         {
-            var go = Instantiate(template, transform);
+            if (templates == null || templates.Length == 0) return;
+            var go = Instantiate(templates[Random.Range(0, templates.Length)], transform);
             go.SetActive(true);
-            var sr = go.GetComponentInChildren<SpriteRenderer>();
-            if (sr != null) sr.color = outfits[Random.Range(0, outfits.Length)];
             _alive++;
             StartCoroutine(Visit(go.GetComponent<PathWalker>(), go));
         }

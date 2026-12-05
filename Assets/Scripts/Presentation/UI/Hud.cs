@@ -1,0 +1,476 @@
+// Assets/Scripts/Presentation/UI/Hud.cs
+// Builds the whole in-game HUD from code and keeps it up to date. Layout follows the Game UI design
+// (Restoration Lab - Game UI.pdf, page 1), for a 1920x1080 landscape reference screen (Windows desktop and laptop).
+// Visible in edit mode: SceneBuilder calls BuildLayout() so a preview of the HUD (and the case sheet,
+// inactive) is saved in the scene. At Play the preview is thrown away and rebuilt, so never hand-edit it.
+using System.Collections.Generic;
+using System.Linq;
+using RL.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace RL.Presentation
+{
+    public class Hud : MonoBehaviour
+    {
+        public static Hud I { get; private set; }
+        public RectTransform Root { get; private set; }
+
+        Text _coins, _rating, _vpm, _hallCount, _curatorText, _curatorCount, _curatorCoins, _curatorStars, _action, _context, _toast, _badgeText;
+        Image _hallBar, _curatorBar, _actionIcon;
+        GameObject _curatorCard, _badge;
+        Button _actionBtn;
+        CanvasGroup _toastGroup;
+        float _toastTimer;
+        RectTransform _joystickArea, _bubbleLayer, _popLayer;
+        readonly Dictionary<Station, (RectTransform rt, Image bg, Text text)> _bubbles = new Dictionary<Station, (RectTransform, Image, Text)>();
+        (RectTransform rt, Text title, Text caption, Image[] segments) _benchCard;
+        (RectTransform rt, Text text) _carryTag;
+
+        public const string CanvasName = "HUD Canvas";
+
+        void Awake()
+        {
+            I = this;
+            BuildLayout();
+        }
+
+        /// <summary>Builds the HUD under this object, replacing any earlier copy (the edit-mode preview).
+        /// Needs no game state, so the editor can call it to save a preview into the scene.</summary>
+        public void BuildLayout()
+        {
+            var old = transform.Find(CanvasName);
+            if (old != null) DestroyImmediate(old.gameObject);
+            _bubbles.Clear();
+            BuildCanvas();
+            BuildStats();
+            BuildHallCard();
+            BuildCuratorCard();
+            BuildSideButtons();
+            BuildControls();
+            BuildToast();
+            BuildWorldTags();
+            if (!Application.isPlaying) ShowPreviewValues();
+        }
+
+        /// <summary>Sample numbers so the edit-mode preview looks like the running game.</summary>
+        void ShowPreviewValues()
+        {
+            _coins.text = "1,250"; _rating.text = "3.4"; _vpm.text = "12 <size=22>visitors/min</size>";
+            _hallCount.text = "2/8"; SetBar(_hallBar, 0.25f);
+            _curatorText.text = "Restore 2 alabaster artifacts"; _curatorCount.text = "1/2"; SetBar(_curatorBar, 0.5f);
+            _curatorCoins.text = "400"; _curatorStars.text = "+0.3";
+            _action.text = "Open case"; _context.text = "At Bench 1 · 4 shards in hand";
+            _badgeText.text = "2";
+            _toast.text = "+2 shards";
+            CaseSheet.Build(Root);
+        }
+
+        /// <summary>The on-screen joystick only makes sense with a touchscreen (phones, touch laptops).</summary>
+        static bool HasTouch => Application.isMobilePlatform || UnityEngine.InputSystem.Touchscreen.current != null;
+
+        void Start()
+        {
+            Game.I.Changed += Refresh;
+            Game.I.CaseRestored += Panels.ShowCaseRestored;
+            Game.I.Toast += ShowToast;
+            Game.I.Pop += SpawnPop;
+            Refresh();
+            Panels.Init(Root);
+            CaseSheet.Init(Root);
+            Panels.ShowTitle();
+            if (Game.I.OfflineCoinsOnStart > 0) Panels.ShowOffline((long)Game.I.OfflineCoinsOnStart);
+        }
+
+        void OnDestroy()
+        {
+            if (Game.I == null) return;
+            Game.I.Changed -= Refresh; Game.I.Toast -= ShowToast; Game.I.Pop -= SpawnPop;
+        }
+
+        // ------------------------------------------------------------------ build
+        void BuildCanvas()
+        {
+            var canvasGo = new GameObject(CanvasName, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasGo.transform.SetParent(transform, false);
+            canvasGo.layer = LayerMask.NameToLayer("UI");
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);   // landscape (Windows desktop and laptop)
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+            Root = (RectTransform)canvasGo.transform;
+            if (FindFirstObjectByType<EventSystem>() == null)
+                new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule)).transform.SetParent(transform, false);
+            _bubbleLayer = UIFactory.Rect("Bubbles", Root).Place(0, 0, 1, 1);
+            _popLayer = UIFactory.Rect("Pops", Root).Place(0, 0, 1, 1);
+        }
+
+        static void SetBar(Image bar, float t) => bar.rectTransform.Place(0, 0, Mathf.Clamp(t, 0.03f, 1f), 1);
+
+        /// <summary>Track + fill bar (pill shapes). Returns the fill.</summary>
+        static Image Bar(Transform parent, string name, Color track, Color fill)
+        {
+            var bg = UIFactory.Panel(parent, name, track, "pill");
+            var f = UIFactory.Panel(bg.transform, "Fill", fill, "pill");
+            SetBar(f, 0.5f);
+            bg.raycastTarget = f.raycastTarget = false;
+            return f;
+        }
+
+        /// <summary>Dark stat pill: icon + value (top-left row).</summary>
+        Text StatPill(string name, string icon, Color iconColor, float x, float w)
+        {
+            var bg = UIFactory.Panel(Root, name, Palette.Glass, "pill");
+            bg.rectTransform.Box(0f, 1f, x, -24, w, 72);
+            bg.raycastTarget = false;
+            UIFactory.Picture(bg.transform, "Icon", UIFactory.Icon(icon), iconColor).rectTransform.Box(0f, 0.5f, 18, 0, 42, 42);
+            var t = UIFactory.Label(bg.transform, "Value", "", 32, Color.white, UIFactory.Heading);
+            t.rectTransform.Place(0, 0, 1, 1, 70, 0, 14, 0);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            return t;
+        }
+
+        void BuildStats()
+        {
+            _coins = StatPill("Coins", "coin", Palette.Gold, 24, 236);
+            _rating = StatPill("Rating", "star", Palette.Gold, 274, 160);
+            _vpm = StatPill("Visitors", "visitor", Palette.Hex("A98BE0"), 448, 290);
+
+            var gear = UIFactory.MakeButton(Root, "Settings", "", Palette.Glass, Color.white, Panels.ShowSettings);
+            gear.GetComponent<Image>().sprite = UIFactory.UISprite("pill");
+            gear.GetComponent<RectTransform>().Box(1f, 1f, -24, -24, 80, 80);
+            UIFactory.Picture(gear.transform, "Icon", UIFactory.Icon("settings"), Color.white).rectTransform.Place(0.22f, 0.22f, 0.78f, 0.78f);
+        }
+
+        void BuildHallCard()
+        {
+            var card = UIFactory.Panel(Root, "Hall", Palette.Cream);
+            card.rectTransform.Box(0.5f, 1f, 0, -20, 600, 104);
+            card.raycastTarget = false;
+            var title = UIFactory.Label(card.transform, "Title", "HALL I · ANCIENT EGYPT", 21, Palette.Muted, UIFactory.Heading, TextAnchor.MiddleCenter);
+            title.rectTransform.Place(0, 0.55f, 1, 1, 10, 0, 10, 6);
+            _hallBar = Bar(card.transform, "Bar", Palette.Line, Palette.Teal);
+            _hallBar.transform.parent.GetComponent<RectTransform>().Place(0.05f, 0.2f, 0.72f, 0.42f);
+            _hallCount = UIFactory.Label(card.transform, "Count", "", 30, Palette.Ink, UIFactory.Heading, TextAnchor.MiddleRight);
+            _hallCount.rectTransform.Place(0.72f, 0.08f, 0.89f, 0.54f);
+            UIFactory.Picture(card.transform, "Chest", UIFactory.Icon("chest"), Palette.Gold).rectTransform.Place(0.9f, 0.14f, 0.97f, 0.48f);
+        }
+
+        void BuildCuratorCard()
+        {
+            var card = UIFactory.Panel(Root, "Curator", Palette.Cream);
+            card.rectTransform.Box(0f, 1f, 24, -112, 440, 176);
+            card.raycastTarget = false;
+            _curatorCard = card.gameObject;
+            var tag = UIFactory.Label(card.transform, "Tag", "CURATOR REQUEST", 19, Palette.Muted, UIFactory.Heading);
+            tag.rectTransform.Place(0, 1, 1, 1, 22, -46, 22, 14);
+            _curatorCount = UIFactory.Label(card.transform, "Count", "", 21, Palette.Teal, UIFactory.Heading, TextAnchor.MiddleRight);
+            _curatorCount.rectTransform.Place(0, 1, 1, 1, 22, -46, 22, 14);
+            _curatorText = UIFactory.Label(card.transform, "Text", "", 25, Palette.Ink, UIFactory.Heading);
+            _curatorText.rectTransform.Place(0, 1, 1, 1, 22, -98, 22, 48);
+            _curatorBar = Bar(card.transform, "Bar", Palette.Line, Palette.Teal);
+            _curatorBar.transform.parent.GetComponent<RectTransform>().Place(0, 0, 1, 0, 22, 66, 22, -80);
+            _curatorCoins = Chip(card.transform, "Coins", "coin", 22, 70);
+            _curatorStars = Chip(card.transform, "Stars", "star", 138, 70);
+        }
+
+        /// <summary>Small sand chip with an icon and a value (curator rewards).</summary>
+        static Text Chip(Transform parent, string name, string icon, float x, float w)
+        {
+            var bg = UIFactory.Panel(parent, name, Palette.Sand, "pill");
+            bg.rectTransform.Box(0f, 0f, x, 14, 104, 42);
+            bg.raycastTarget = false;
+            UIFactory.Picture(bg.transform, "Icon", UIFactory.Icon(icon), Palette.Gold).rectTransform.Box(0f, 0.5f, 10, 0, 26, 26);
+            var t = UIFactory.Label(bg.transform, "Value", "", 21, Palette.Ink, UIFactory.Heading);
+            t.rectTransform.Place(0, 0, 1, 1, 42, 0, 6, 0);
+            return t;
+        }
+
+        void BuildSideButtons()
+        {
+            var col = UIFactory.Rect("Side", Root).Box(1f, 0.5f, -24, 70, 124, 430);
+            SideButton(col, "Journal", "journal", "Journal", Panels.ShowJournal, 0.68f, 1f);
+            var up = SideButton(col, "Upgrades", "up", "Upgrades", () => Panels.ShowUpgrades(0), 0.34f, 0.66f);
+            SideButton(col, "Staff", "staff", "Staff", () => Panels.ShowUpgrades(1), 0f, 0.32f);
+            var badge = UIFactory.Panel(up.transform, "Badge", Palette.Red, "pill");
+            badge.rectTransform.Box(1f, 1f, 10, 10, 40, 40);
+            badge.raycastTarget = false;
+            _badgeText = UIFactory.Label(badge.transform, "Count", "", 22, Color.white, UIFactory.Heading, TextAnchor.MiddleCenter);
+            _badgeText.rectTransform.Place(0, 0, 1, 1);
+            _badge = badge.gameObject;
+        }
+
+        static Button SideButton(RectTransform col, string name, string icon, string caption, UnityEngine.Events.UnityAction a, float y0, float y1)
+        {
+            var b = UIFactory.MakeButton(col, name, "", Palette.Cream, Palette.Ink, a);
+            b.GetComponent<RectTransform>().Place(0, y0, 1, y1);
+            UIFactory.Picture(b.transform, "Icon", UIFactory.Icon(icon), Palette.Ink).rectTransform.Place(0.28f, 0.42f, 0.72f, 0.86f);
+            UIFactory.Label(b.transform, "Caption", caption, 22, Palette.Ink, UIFactory.Heading, TextAnchor.MiddleCenter).rectTransform.Place(0, 0.06f, 1, 0.4f);
+            return b;
+        }
+
+        void BuildControls()
+        {
+            _joystickArea = UIFactory.Rect("JoystickArea", Root).Place(0, 0, 0.5f, 0.42f);
+            var areaImg = _joystickArea.gameObject.AddComponent<Image>();
+            areaImg.color = new Color(0, 0, 0, 0); // invisible, but catches touches
+            _joystickArea.gameObject.AddComponent<VirtualJoystick>();
+            _joystickArea.gameObject.SetActive(Application.isPlaying && HasTouch);
+
+            _actionBtn = UIFactory.MakeButton(Root, "Action", "", Palette.Gold, Palette.Ink, InputReader.TapAction, 36);
+            _actionBtn.GetComponent<RectTransform>().Box(1f, 0f, -24, 28, 420, 112);
+            _action = _actionBtn.GetComponentInChildren<Text>();
+            _action.rectTransform.Place(0, 0, 1, 1, 96, 8, 20, 4);
+            _actionIcon = UIFactory.Picture(_actionBtn.transform, "Icon", UIFactory.Icon("magnifier"), Palette.Ink);
+            _actionIcon.rectTransform.Box(0f, 0.5f, 36, 4, 52, 52);
+
+            var ctx = UIFactory.Panel(Root, "Context", Palette.Glass, "pill");
+            ctx.rectTransform.Box(1f, 0f, -24, 152, 420, 52);
+            ctx.raycastTarget = false;
+            _context = UIFactory.Label(ctx.transform, "Text", "", 22, Color.white, UIFactory.Heading, TextAnchor.MiddleCenter);
+            _context.rectTransform.Place(0, 0, 1, 1, 14, 0, 14, 0);
+        }
+
+        void BuildToast()
+        {
+            var bg = UIFactory.Panel(Root, "Toast", Palette.Glass, "pill");
+            bg.rectTransform.Box(0.5f, 1f, 0, -140, 820, 68);
+            _toastGroup = bg.gameObject.AddComponent<CanvasGroup>();
+            _toastGroup.alpha = 0f; _toastGroup.blocksRaycasts = false;
+            _toast = UIFactory.Label(bg.transform, "Text", "", 24, Color.white, UIFactory.Heading, TextAnchor.MiddleCenter);
+            _toast.rectTransform.Place(0, 0, 1, 1, 28, 4, 28, 4);
+        }
+
+        /// <summary>World-anchored tags: shard counter above the robot and the case card above the bench.</summary>
+        void BuildWorldTags()
+        {
+            var tag = UIFactory.Panel(_bubbleLayer, "Carry Tag", Palette.Glass, "pill");
+            tag.raycastTarget = false;
+            tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            tag.rectTransform.sizeDelta = new Vector2(96, 42);
+            var tt = UIFactory.Label(tag.transform, "Text", "", 22, Color.white, UIFactory.Heading, TextAnchor.MiddleCenter);
+            tt.rectTransform.Place(0, 0, 1, 1);
+            _carryTag = (tag.rectTransform, tt);
+            tag.gameObject.SetActive(false);
+
+            var card = UIFactory.Panel(_bubbleLayer, "Bench Card", Palette.Cream);
+            card.raycastTarget = false;
+            card.rectTransform.anchorMin = card.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            card.rectTransform.pivot = new Vector2(0.5f, 0f);
+            card.rectTransform.sizeDelta = new Vector2(260, 98);
+            var title = UIFactory.Label(card.transform, "Title", "", 22, Palette.Ink, UIFactory.Heading);
+            title.rectTransform.Place(0, 1, 1, 1, 16, -40, 12, 10);
+            var caption = UIFactory.Label(card.transform, "Caption", "", 18, Palette.Muted, UIFactory.Heading);
+            caption.rectTransform.Place(0, 0, 1, 0, 16, 8, 12, -32);
+            var segs = UIFactory.Rect("Segments", card.transform).Place(0, 0.42f, 1, 0.56f, 16, 0, 16, 0);
+            var hl = segs.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hl.spacing = 6; hl.childForceExpandWidth = true; hl.childControlWidth = true; hl.childControlHeight = true;
+            var list = new Image[8];
+            for (int i = 0; i < list.Length; i++) { list[i] = UIFactory.Panel(segs, "Seg", Palette.Line, "pill"); list[i].raycastTarget = false; }
+            _benchCard = (card.rectTransform, title, caption, list);
+            card.gameObject.SetActive(false);
+        }
+
+        // ------------------------------------------------------------------ refresh
+        void Refresh()
+        {
+            var g = Game.I; var s = g.Save;
+            _coins.text = UIFactory.Coins(s.coins);
+            _rating.text = s.rating.ToString("0.0");
+            _vpm.text = Mathf.RoundToInt(Balance.VisitorsPerMinute(s.rating, g.DisplayedCount)) + " <size=22>visitors/min</size>";
+            int done = Progression.HallProgress(s, g.Catalog);
+            _hallCount.text = $"{done}/{g.Catalog.Count}";
+            SetBar(_hallBar, done / (float)g.Catalog.Count);
+            var req = Curator.Current(g.Requests, s);
+            _curatorCard.SetActive(req != null);
+            if (req != null)
+            {
+                int have = Mathf.Min(Curator.Progress(req, s, g.Cases), req.count);
+                _curatorText.text = req.text;
+                _curatorCount.text = $"{have}/{req.count}";
+                SetBar(_curatorBar, have / (float)Mathf.Max(1, req.count));
+                _curatorCoins.text = UIFactory.Coins(req.coins);
+                _curatorStars.text = "+" + req.rating.ToString("0.0");
+            }
+            int affordable = Balance.Unlocks.Count(u => g.CanBuy(u));
+            _badge.SetActive(affordable > 0);
+            _badgeText.text = affordable.ToString();
+        }
+
+        void Update()
+        {
+            var p = PlayerController.I;
+            var st = p != null ? p.Nearest : null;
+            var verb = st != null ? st.CurrentVerb() : Verb.None;
+            _actionBtn.interactable = !verb.IsNone && verb.Enabled;
+            _action.text = verb.IsNone ? "Walk to a station" : verb.Text;
+            _actionIcon.sprite = UIFactory.Icon(ActionIcon(st, verb));
+            _context.text = ContextLine(st);
+            if (_toastTimer > 0f) { _toastTimer -= Time.deltaTime; _toastGroup.alpha = Mathf.Clamp01(_toastTimer * 2f); }
+        }
+
+        static string ActionIcon(Station st, Verb verb)
+        {
+            if (verb.IsNone) return "arrow";
+            switch (st)
+            {
+                case BenchStation _ when verb.Text.Contains("case"): return "magnifier";
+                case BenchStation _ when verb.Text.Contains("Unlock"): return "unlock";
+                case BoothStation _: return "coin";
+                case DeskStation _: return "up";
+                case PedestalStation _: return "star";
+                case CrateStation _: return "bag";
+                default: return "check";
+            }
+        }
+
+        /// <summary>"At Bench 1 · 4 shards in hand": where you are and what you carry.</summary>
+        static string ContextLine(Station st)
+        {
+            var g = Game.I; var s = g.Save;
+            string carry = g.CarryingArtifact ? "carrying " + g.Cases[s.carriedArtifact[0]].Name
+                         : s.carriedShards > 0 ? $"{s.carriedShards} shard{(s.carriedShards == 1 ? "" : "s")} in hand" : "hands free";
+            string where;
+            switch (st)
+            {
+                case BenchStation b: where = "At Bench " + (b.benchIndex + 1); break;
+                case CrateStation _: where = "At the dig"; break;
+                case DeskStation _: where = "At the desk"; break;
+                case BoothStation _: where = "At the ticket booth"; break;
+                case PedestalStation ps: where = ps.cabinet ? "At the cabinet" : "At a pedestal"; break;
+                default: where = null; break;
+            }
+            if (where == null) return char.ToUpper(carry[0]) + carry.Substring(1);
+            return where + " · " + carry;
+        }
+
+        void LateUpdate()
+        {
+            if (Game.I == null) return;
+            UpdateBubbles();
+            UpdateWorldTags();
+        }
+
+        // ------------------------------------------------------------------ toast, pops, bubbles
+        void ShowToast(string text) { _toast.text = text; _toastTimer = 3.5f; _toastGroup.alpha = 1f; }
+
+        bool ToLocal(Vector3 world, out Vector2 local)
+        {
+            local = default;
+            var cam = Camera.main;
+            if (cam == null) return false;
+            var sp = cam.WorldToScreenPoint(world);
+            return RectTransformUtility.ScreenPointToLocalPointInRectangle(Root, sp, null, out local);
+        }
+
+        /// <summary>Coin pops are gold pills ("+340"), everything else is a coloured label; both rise and fade.</summary>
+        void SpawnPop(Vector3 world, string text, Color color)
+        {
+            if (!ToLocal(world, out var local)) return;
+            bool coins = color == Palette.Gold;
+            var bg = UIFactory.Panel(_popLayer, "Pop", coins ? Palette.Gold : Palette.Glass, "pill");
+            bg.raycastTarget = false;
+            bg.rectTransform.anchorMin = bg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            bg.rectTransform.sizeDelta = new Vector2(Mathf.Max(110, 17 * text.Length + (coins ? 76 : 40)), 54);
+            bg.rectTransform.anchoredPosition = local;
+            float left = 20;
+            if (coins)
+            {
+                UIFactory.Picture(bg.transform, "Coin", UIFactory.Icon("coin"), Color.white).rectTransform.Box(0f, 0.5f, 14, 0, 34, 34);
+                left = 54;
+            }
+            var t = UIFactory.Label(bg.transform, "Text", text, 26, coins ? Palette.Ink : Color.white, UIFactory.Heading, TextAnchor.MiddleCenter);
+            t.rectTransform.Place(0, 0, 1, 1, left, 0, 16, 0);
+            var group = bg.gameObject.AddComponent<CanvasGroup>();
+            StartCoroutine(Rise(bg.rectTransform, group));
+        }
+
+        System.Collections.IEnumerator Rise(RectTransform rt, CanvasGroup g)
+        {
+            for (float k = 0; k < 1.3f; k += Time.deltaTime)
+            {
+                if (rt == null) yield break;
+                rt.anchoredPosition += new Vector2(0, 80f * Time.deltaTime);
+                g.alpha = Mathf.Clamp01((1.3f - k) * 1.5f);
+                yield return null;
+            }
+            if (rt != null) Destroy(rt.gameObject);
+        }
+
+        void UpdateBubbles()
+        {
+            foreach (var st in Station.All.ToList())
+            {
+                string text = st.Bubble();
+                if (st is BenchStation bs && BenchCardShown(bs)) text = null;   // the case card replaces the bubble
+                if (!_bubbles.TryGetValue(st, out var b))
+                {
+                    var bg = UIFactory.Panel(_bubbleLayer, "Bubble", st.BubbleColor, "pill");
+                    bg.raycastTarget = false;
+                    bg.rectTransform.anchorMin = bg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                    var tx = UIFactory.Label(bg.transform, "Text", "", 21, Color.white, UIFactory.Heading, TextAnchor.MiddleCenter);
+                    tx.rectTransform.Place(0, 0, 1, 1);
+                    b = (bg.rectTransform, bg, tx);
+                    _bubbles[st] = b;
+                }
+                Vector2 local = default;
+                bool show = text != null && ToLocal(st.Top, out local);
+                b.rt.gameObject.SetActive(show);
+                if (!show) continue;
+                b.rt.anchoredPosition = local + new Vector2(0, Mathf.Sin(Time.time * 3f) * 3f);
+                b.rt.sizeDelta = new Vector2(Mathf.Max(60, 12 * text.Length + 36), 44);
+                var bc = st.BubbleColor; b.bg.color = new Color(bc.r, bc.g, bc.b, 0.94f);
+                b.text.color = bc == Palette.Gold ? Palette.Ink : Color.white;
+                b.text.text = text;
+            }
+        }
+
+        /// <summary>The case card shows above the bench whose case is open-able or in progress.</summary>
+        static bool BenchCardShown(BenchStation b)
+        {
+            var g = Game.I;
+            if (g.ActiveCase == null || g.Save.waiting.Count > 0 || !g.CaseOpenable) return false;
+            if (b.benchIndex == 1 && !g.ActiveCase.IsTwin) return false;
+            return b.benchIndex == 0 || g.Has("bench2");
+        }
+
+        void UpdateWorldTags()
+        {
+            var g = Game.I;
+            // Shards in hand above the robot ("4 / 10")
+            var p = PlayerController.I;
+            Vector2 at = default;
+            bool carry = p != null && g.Save.carriedShards > 0 && ToLocal(p.transform.position + new Vector3(0, 0.95f, 0), out at);
+            _carryTag.rt.gameObject.SetActive(carry);
+            if (carry)
+            {
+                _carryTag.rt.anchoredPosition = at;
+                _carryTag.text.text = $"{g.Save.carriedShards} / {g.Capacity}";
+            }
+
+            // Case card above the first bench that shows it
+            var bench = Station.All.OfType<BenchStation>().Where(BenchCardShown).OrderBy(b => b.benchIndex).FirstOrDefault();
+            Vector2 bl = default;
+            bool card = bench != null && ToLocal(bench.Top + new Vector3(0, 0.15f, 0), out bl);
+            _benchCard.rt.gameObject.SetActive(card);
+            if (!card) return;
+            _benchCard.rt.anchoredPosition = bl;
+            var c = g.ActiveCase;
+            int total = c.IsTwin ? c.Benches[bench.benchIndex].Slots.Count : c.SlotCount;
+            int filled = c.IsTwin ? c.Benches[bench.benchIndex].Slots.Count(sl => g.ActiveState.IsFilled(bench.benchIndex, sl.Id)) : g.ActiveState.FilledCount;
+            _benchCard.title.text = c.IsTwin ? c.Benches[bench.benchIndex].Name : c.Name;
+            _benchCard.caption.text = $"{filled} of {total} slots filled";
+            for (int i = 0; i < _benchCard.segments.Length; i++)
+            {
+                _benchCard.segments[i].gameObject.SetActive(i < total);
+                _benchCard.segments[i].color = i < filled ? Palette.Teal : Palette.Line;
+            }
+        }
+    }
+}

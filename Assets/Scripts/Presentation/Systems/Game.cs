@@ -34,6 +34,8 @@ namespace RL.Presentation
         public event Action<Vector3, string, Color> Pop;
         /// <summary>The case sheet should show this feedback line (text, good?).</summary>
         public event Action<string, bool> SheetFeedback;
+        /// <summary>A case was just finished: its definition, quality (1-3) and final state (for the restored card).</summary>
+        public event Action<CaseDef, int, CaseState> CaseRestored;
 
         float _ticketTimer, _saveTimer;
         public double OfflineCoinsOnStart { get; private set; }
@@ -221,6 +223,7 @@ namespace RL.Presentation
             Save.waiting.Add(Progression.ArtifactId(ActiveCase));
             AudioManager.Play("fanfare");
             Say($"{ActiveCase.Name} restored: {new string('*', q)} ({q}/3). Carry it to the hall.");
+            CaseRestored?.Invoke(ActiveCase, q, ActiveState);
             Save.active = null;
             EnsureActiveCase();
             Persist();
