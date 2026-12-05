@@ -138,3 +138,29 @@
 
 - [x] Console: no errors
 - [x] Test Runner EditMode: 35/35 passed
+
+---
+
+# Dev log — Day 09 — 2026-12-05
+
+**Goal for today:** stations, the player controller, visitors and staff compile.
+
+## Done
+
+- `Station.cs` and `CrateStation`, `BenchStation`, `PedestalStation`, `BoothStation`, `DeskStation`.
+- `PlayerController.cs`, `PathWalker.cs`, `VisitorSpawner.cs`, `Staff.cs`.
+
+## Decisions (and why)
+
+- Edit-mode check: stations only switch sprites that already exist in the scene (placed by the Day 10 scene builder), so everything is visible in the Scene view. Only visitors are spawned at runtime, from a template saved in the scene.
+
+## Broke / surprised me
+
+| Problem | Cause | Fix | Time lost |
+|---|---|---|---|
+| `PedestalStation.cs(15,16): error CS0246: 'Light2D' could not be found` | In Unity 6.3 (URP 17.3) the 2D renderer classes moved into their own assembly, `Unity.RenderPipelines.Universal.2D.Runtime`; the guide was written for the older layout | Added that assembly to the references in `RL.Presentation.asmdef` (namespace is unchanged) | 5 min |
+
+## Verification
+
+- [x] Console: no errors after the asmdef fix
+- [x] Test Runner EditMode: 35/35 passed
