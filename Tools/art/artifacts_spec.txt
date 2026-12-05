@@ -1,0 +1,31 @@
+# The eight case artifacts, rendered by render_props.py into Assets/Resources/Artifacts/<case id>.png
+#   python -I Tools/art/render_props.py Tools/art/artifacts_spec.txt . Assets/Resources/Artifacts
+# Built from box:, lathe= and ball= parts (render_props.py box_model), sizes in tiles, s1 = as written.
+# Convention shared with the placeholder (make_art.py) and CarryStack/SceneBuilder: pivot = bottom corner of the
+# cell, so the artifact's foot is 0.25 units above the pivot. Front faces +z / +x (towards the camera).
+# Colours: alabaster F1E6CF, limestone E4D8BE, faience 2FA8A0, granite 7A716B, gold E3B04B, blue paint 2E5FA8,
+# red ochre B4452F, ink 2B2522.
+
+# T1 Offering Bowl (alabaster): footed bowl with bread loaves and figs inside
+T1   box:lathe=0.12/0/0.13/0.03/0.10/0.045/0.27/0.17/0.30/0.19/0.27/0.19/0.10/0.07/0/0.07*F1E6CF+ring=0.297/0.15/0.301/0.17*2E5FA8+ball=0.08,0.045,0.06@-0.06,0.06,0.02*C98A43+ball=0.07,0.04,0.05@0.07,0.06,-0.04*B97934+ball=0.045,0.04,0.045@0.05,0.06,0.09*6B3F6E+ball=0.04,0.035,0.04@-0.02,0.06,-0.1*7A4A78   -   0   s1   1x1
+
+# T2 Scribe's Palette (limestone): long slab, two ink wells (red and black), reed pens in the slot
+T2   box:0.24,0.05,0.78*E4D8BE+0.05,0.012,0.4@0,0.05,0.12*CDBFA2+lathe=0.045/0/0.045/0.012@-0.05,0.05,-0.25*2B2522+lathe=0.045/0/0.045/0.012@0.05,0.05,-0.25*B4452F+0.012,0.015,0.36@-0.01,0.055,0.12*8B5A2B+0.012,0.015,0.32@0.012,0.055,0.14*9C6A36+0.2,0.006,0.02@0,0.05,-0.33*2E5FA8   -   0   s1   1x1
+
+# T3 Heart Scarab (faience) on a small limestone stand
+T3   box:0.4,0.07,0.5*E4D8BE+0.42,0.015,0.52@0,0.07,0*CDBFA2+lathe=0.2/0/0.2/0.04~0.85,1@0,0.085,0*2A8F88+ball=0.17,0.09,0.2@0,0.11,-0.02*2FA8A0+0.008,0.075,0.3@0,0.2,-0.05*1D6E68+0.3,0.07,0.008@0,0.18,0.07*1D6E68+ball=0.09,0.05,0.07@0,0.12,0.2*268F88+ball=0.035,0.02,0.03@0,0.165,0.21*E3B04B   -   0   s1   1x1
+
+# M1 Votive Stela (limestone): round-topped slab facing +z, winged sun disk, painted figures, base block
+M1   box:0.5,0.06,0.2*CDBFA2+0.46,0.56,0.09@0,0.06,0*E4D8BE+0.42,0.04,0.09@0,0.62,0*E4D8BE+0.34,0.03,0.09@0,0.66,0*E4D8BE+0.2,0.02,0.09@0,0.69,0*E4D8BE+lathe=0.04/0/0.04/0.012@0,0.56,0.045*E3B04B+0.3,0.025,0.006@0,0.575,0.048*2E5FA8+0.4,0.008,0.006@0,0.5,0.048*8A7A60+0.07,0.22,0.008@-0.1,0.25,0.048*B4452F+0.05,0.05,0.008@-0.1,0.47,0.048*2B2522+0.07,0.18,0.008@0.1,0.25,0.048*E3B04B+0.05,0.05,0.008@0.1,0.43,0.048*2B2522+0.12,0.06,0.008@0,0.3,0.048*2FA8A0+0.4,0.008,0.006@0,0.2,0.048*8A7A60+0.34,0.012,0.006@0,0.14,0.048*8A7A60+0.34,0.012,0.006@0,0.1,0.048*8A7A60   -   0   s1   1x1
+
+# M2 Canopic Jar of Neferhotep (alabaster): tall jar, inscription band, human-headed lid with striped wig
+M2   box:lathe=0.11/0/0.13/0.03/0.19/0.16/0.2/0.3/0.16/0.46/0.13/0.5*F1E6CF+ring=0.199/0.24/0.202/0.3*E9DDC2+0.03,0.05,0.004@0,0.245,0.2*2E5FA8+lathe=0.14/0.5/0.15/0.52/0.13/0.54*E9DDC2+lathe=0.13/0.53/0.15/0.6/0.13/0.68/0.06/0.73/0/0.74*2E5FA8+ball=0.085,0.075,0.075@0.04,0.55,0.075*E8C9A0+0.018,0.012,0.006@0.0,0.63,0.148*2B2522+0.018,0.012,0.006@0.075,0.63,0.13*2B2522+0.02,0.008,0.006@0.04,0.59,0.15*B4452F+ring=0.152/0.585/0.152/0.595*E3B04B   -   0   s1   1x1
+
+# M3 Cosmetic Jar (alabaster, Late Period): squat round jar, flat lid with knob, blue rope band
+M3   box:lathe=0.09/0/0.11/0.02/0.2/0.09/0.22/0.15/0.18/0.23/0.1/0.27/0.11/0.29*F1E6CF+ring=0.221/0.13/0.222/0.155*2E5FA8+lathe=0.14/0.29/0.14/0.31*E9DDC2+lathe=0.05/0.31/0.05/0.33/0.03/0.36/0/0.37*E3B04B   -   0   s1   1x1
+
+# E1 Ka Statue of Meryt (granite): standing woman on a base, back pillar, gold collar, painted eyes
+E1   box:0.34,0.06,0.48*6B635E+0.12,0.62,0.07@0,0.06,-0.2*6B635E+lathe=0.06/0.06/0.075/0.28~1,0.7@0,0,-0.02*7A716B+0.05,0.02,0.07@0.0,0.06,0.03*6B635E+lathe=0.075/0.28/0.09/0.4/0.1/0.5/0.085/0.56~1,0.65@0,0,-0.02*7A716B+0.24,0.05,0.08@0,0.53,-0.02*7A716B+0.045,0.22,0.06@-0.11,0.33,-0.02*7A716B+0.045,0.22,0.06@0.11,0.33,-0.02*7A716B+ring=0.1/0.54/0.11/0.57~1,0.7@0,0,-0.02*E3B04B+ball=0.06,0.07,0.06@0,0.58,0.04*8A817A+lathe=0.085/0.6/0.09/0.68/0.06/0.73/0/0.74~1,0.85@0,0,-0.025*2B2725+0.018,0.012,0.006@-0.022,0.67,0.098*F1E6CF+0.018,0.012,0.006@0.022,0.67,0.098*F1E6CF   -   0   s1   1x1
+
+# E2 Twin Jars of Imsety (human head, New Kingdom) and Hapy (baboon head, Late Period), alabaster, on one base
+E2   box:0.62,0.04,0.36*CDBFA2+lathe=0.07/0/0.09/0.02/0.13/0.12/0.135/0.24/0.1/0.34/0.085/0.37@-0.16,0.04,0*F1E6CF+ring=0.136/0.17/0.137/0.21@-0.16,0.04,0*2E5FA8+lathe=0.085/0.41/0.1/0.46/0.09/0.51/0.04/0.54/0/0.55@-0.16,0,0*2E5FA8+ball=0.065,0.055,0.06@-0.15,0.4,0.03*E8C9A0+lathe=0.07/0/0.09/0.02/0.13/0.12/0.135/0.24/0.1/0.34/0.085/0.37@0.16,0.04,0*F1E6CF+ring=0.136/0.17/0.137/0.21@0.16,0.04,0*3E8E5E+ball=0.08,0.07,0.075@0.16,0.41,0*8C7A68+0.07,0.05,0.09@0.16,0.43,0.07*A08C78+ball=0.03,0.03,0.02@0.1,0.5,0*8C7A68+ball=0.03,0.03,0.02@0.22,0.5,0*8C7A68+0.012,0.01,0.004@0.13,0.5,0.075*2B2522+0.012,0.01,0.004@0.19,0.5,0.075*2B2522   -   0   s1   1x1
