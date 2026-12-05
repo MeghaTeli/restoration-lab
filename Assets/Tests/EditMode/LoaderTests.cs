@@ -44,3 +44,28 @@ namespace RL.Tests
                 "{\"id\":\"X\",\"name\":\"X\",\"tier\":\"Tutorial\",\"benches\":[{\"name\":\"b\",\"mat\":\"alabaster\",\"style\":\"NK-B\",\"tools\":[\"bronze chisel\"],\"slots\":[{\"id\":\"1\",\"shape\":\"rim\",\"mark\":\"plain\"}]}],\"shards\":[{\"id\":\"a\",\"shape\":\"rim\",\"mark\":\"plain\",\"mat\":\"alabaster\",\"style\":\"NK-B\",\"tool\":\"bronze chisel\"}],\"hints\":[\"only one\"]}"));
     }
 }
+
+namespace RL.Tests
+{
+    public class HallLayoutTests
+    {
+        static RL.Core.HallLayout Load() =>
+            RL.Core.HallLayout.Parse(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Halls/hall_egypt").text);
+
+        [NUnit.Framework.Test] public void Egypt_Is14By14_WithSixPedestals()
+        {
+            var h = Load();
+            NUnit.Framework.Assert.AreEqual(14, h.Size);
+            NUnit.Framework.Assert.AreEqual(6, System.Linq.Enumerable.Count(h.ByRole("pedestal")));
+            NUnit.Framework.Assert.AreEqual(2, System.Linq.Enumerable.Count(h.ByRole("crate")));
+        }
+
+        [NUnit.Framework.Test] public void Egypt_EveryPedestalIsReachableFromTheEntrance()
+        {
+            var h = Load();
+            var w = h.Walkable(includeLocked: true);
+            foreach (var p in h.ByRole("pedestal"))
+                NUnit.Framework.Assert.IsNotNull(RL.Core.GridPath.Find(w, (1, 13), (p.C, p.R)), $"pedestal {p.C},{p.R}");
+        }
+    }
+}

@@ -66,3 +66,20 @@
 ## Interview note
 
 > The parity test runs the C# rules and the Python validator's answers over every case, so a rule changed in one language and not the other fails the build.
+
+---
+
+# Dev log — Day 05 — 2026-12-05
+
+**Goal for today:** the rest of Core (economy, iso maths, path finding, save model, progression, hall layout) and Gate G1.
+
+## Done
+
+- `Balance.cs`, `IsoMath.cs`, `GridPath.cs`, `SaveData.cs`, `Progression.cs`, `HallLayout.cs`.
+- `LoaderTests.cs` back to the full version (with `HallLayoutTests`), `MathAndEconomyTests.cs` added.
+
+## Gate G1
+
+- [x] Test Runner EditMode: 35/35 passed (Unity)
+- [x] Validator: `ALL CASES OK`
+- [x] `RL.Core.asmdef`: noEngineReferences still true
