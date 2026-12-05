@@ -117,3 +117,24 @@
 
 - [x] Console: no errors (RL.Presentation.dll compiled)
 - [x] Test Runner EditMode: 35/35 passed
+
+---
+
+# Dev log — Day 08 — 2026-12-05
+
+**Goal for today:** input, character animation, carried stack, camera, UI factory, case sheet and panels compile.
+
+## Done
+
+- `InputReader.cs`, `CharacterSprite.cs`, `CarryStack.cs`, `CameraFollow.cs`, `ArtifactArt.cs`.
+- `UIFactory.cs`, `CaseSheet.cs`, `Panels.cs` (as in the guide for now).
+
+## Decisions (and why)
+
+- Windows landscape: keyboard (WASD/arrows, Space/E, Esc) and mouse-wheel zoom already work; the camera already uses a wider landscape view size.
+- The case sheet and panels are laid out for a portrait phone. They will be reworked for 1920x1080 and built into the scene (visible in edit mode) once the HUD canvas exists (Day 09/10), when the layout can be seen.
+
+## Verification
+
+- [x] Console: no errors
+- [x] Test Runner EditMode: 35/35 passed
