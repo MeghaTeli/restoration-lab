@@ -9,7 +9,9 @@ namespace RL.Core
     public sealed class LegendEntry
     {
         public char Glyph; public string Role, Pack, Sprite, Facing, Blocks; public int W, H;
-        public bool IsOwn => Pack == "Own";
+        // Own: = painted in Krita, Art: = rendered from free 3D kits (Tools/art/render_props.py).
+        // Both are one sprite per footprint; Kenney sprites repeat in every cell of the footprint.
+        public bool IsOwn => Pack == "Own" || Pack == "Art";
         public bool IsBlocking => Blocks == "yes" || Blocks == "locked";
     }
 

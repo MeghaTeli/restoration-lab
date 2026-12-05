@@ -8,21 +8,41 @@ namespace RL.EditorTools
 {
     public class SpriteImportRules : AssetPostprocessor
     {
+        // Bump this number whenever the rules change: Unity then re-imports every affected file by itself.
+        // 2 = sharper world art (mipmaps, trilinear, high-quality compression) and uncompressed UI.
+        // 3 = station floor markers in Assets/Art/Markers.
+        // 4 = outline.png (outlined cards and slots of the Game UI design).
+        public override uint GetVersion() => 4;
+
         void OnPreprocessTexture()
         {
             var p = assetPath.Replace('\\', '/');
             bool world = p.StartsWith("Assets/Art/Kenney/") || p.StartsWith("Assets/Art/Sprites/") || p.StartsWith("Assets/Resources/Artifacts/");
             bool ui = p.StartsWith("Assets/Resources/UI/");
-            bool shards = p.StartsWith("Assets/Resources/Shards/");
+            // Shards and the station floor markers: world scale (256 px per unit) but pivot in the centre.
+            bool shards = p.StartsWith("Assets/Resources/Shards/") || p.StartsWith("Assets/Art/Markers/");
             if (!world && !ui && !shards) return;
 
             var ti = (TextureImporter)assetImporter;
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
-            ti.mipmapEnabled = false;
             ti.alphaIsTransparency = true;
-            ti.filterMode = FilterMode.Bilinear;
-            ti.textureCompression = TextureImporterCompression.Compressed;
+            if (world || shards)
+            {
+                // World art is drawn at 256 px per tile but shown at about 128 px per tile on a 1080p screen.
+                // Mipmaps (Kaiser filter = sharp) + trilinear filtering keep that clean instead of grainy and soft.
+                ti.mipmapEnabled = true;
+                ti.mipmapFilter = TextureImporterMipFilter.KaiserFilter;
+                ti.filterMode = FilterMode.Trilinear;
+                ti.textureCompression = TextureImporterCompression.CompressedHQ;   // BC7: near-lossless
+            }
+            else
+            {
+                // UI is drawn close to its own size: no mipmaps, no compression artefacts on text-like icons.
+                ti.mipmapEnabled = false;
+                ti.filterMode = FilterMode.Bilinear;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+            }
             ti.spritePixelsPerUnit = ui ? 100 : 256;   // world: 256 px = one tile (Kenney's own setting)
 
             var s = new TextureImporterSettings();
@@ -37,6 +57,7 @@ namespace RL.EditorTools
                 if (f == "panel") ti.spriteBorder = new Vector4(32, 32, 32, 32);
                 else if (f == "pill") ti.spriteBorder = new Vector4(24, 24, 24, 24);
                 else if (f == "button") ti.spriteBorder = new Vector4(30, 36, 30, 30);
+                else if (f == "outline") ti.spriteBorder = new Vector4(30, 30, 30, 30);
             }
         }
 
