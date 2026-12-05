@@ -83,3 +83,17 @@
 - [x] Test Runner EditMode: 35/35 passed (Unity)
 - [x] Validator: `ALL CASES OK`
 - [x] `RL.Core.asmdef`: noEngineReferences still true
+
+---
+
+# Dev log — Day 06 — 2026-12-05
+
+**Goal for today:** all art, fonts and audio for the first playable build, with import settings applied by code.
+
+## Done
+
+- `RL.Editor.asmdef` (Day 06 version) and `SpriteImportRules.cs`.
+- Kenney Dungeon, Library and Prototype packs (CC0) in `Assets/Art/Kenney/`. Tiny Dungeon and Furniture Pack left out on purpose (not isometric / different scale).
+- `make_art.py` generated 31 UI sprites, 38 shard sprites, the placeholder artifact and 18 lab-robot frames.
+- Fonts (Fredoka, Nunito, Lora), 17 sound effects, 2 music loops, `credits.txt`, `Licences/`, `LICENCES.txt`.
+- `docs/hall_preview.png` rendered with `preview_hall.py`: identical to the guide's reference.
