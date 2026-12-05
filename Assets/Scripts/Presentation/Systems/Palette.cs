@@ -1,0 +1,44 @@
+// Assets/Scripts/Presentation/Systems/Palette.cs
+// Hall I palette from the GDD. Change colours here only.
+using UnityEngine;
+
+namespace RL.Presentation
+{
+    public static class Palette
+    {
+        public static readonly Color Ink = Hex("2B2118");
+        public static readonly Color Cream = Hex("FFFAF1");
+        public static readonly Color Sand = Hex("F3EAD9");
+        public static readonly Color Line = Hex("E2D4BB");
+        public static readonly Color Muted = Hex("8A6A4A");
+        public static readonly Color Teal = Hex("2A9D8F");
+        public static readonly Color Gold = Hex("E9B44C");
+        public static readonly Color Red = Hex("D1495B");
+        public static readonly Color Dark = new Color(0.12f, 0.09f, 0.07f, 0.88f);
+        public static readonly Color Dim = new Color(0.08f, 0.06f, 0.04f, 0.55f);
+
+        public static Color Material(string mat)
+        {
+            switch (mat)
+            {
+                case "alabaster": return Hex("F1E8D4");
+                case "limestone": return Hex("D9CBB0");
+                case "faience": return Hex("7FC4BC");
+                case "granite": return Hex("9A8F86");
+                default: return Color.white;
+            }
+        }
+
+        public static Color Hex(string h) => ColorUtility.TryParseHtmlString("#" + h, out var c) ? c : Color.magenta;
+    }
+
+    public static class Haptics
+    {
+        public static void Buzz()
+        {
+#if UNITY_ANDROID || UNITY_IOS
+            if (Game.I != null && Game.I.Save.settings.vibration) Handheld.Vibrate();
+#endif
+        }
+    }
+}
