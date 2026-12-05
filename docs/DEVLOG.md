@@ -97,3 +97,23 @@
 - `make_art.py` generated 31 UI sprites, 38 shard sprites, the placeholder artifact and 18 lab-robot frames.
 - Fonts (Fredoka, Nunito, Lora), 17 sound effects, 2 music loops, `credits.txt`, `Licences/`, `LICENCES.txt`.
 - `docs/hall_preview.png` rendered with `preview_hall.py`: identical to the guide's reference.
+
+---
+
+# Dev log — Day 07 — 2026-12-05
+
+**Goal for today:** `RL.Presentation` assembly with `Game` (the one state owner), `SaveSystem`, `AudioManager`, `Palette`.
+
+## Done
+
+- `RL.Presentation.asmdef` (references Core, Input System, URP, uGUI) and folders `Systems`, `World`, `Player`, `Agents`, `UI`.
+- `Palette.cs`, `SaveSystem.cs` (PlayerPrefs), `AudioManager.cs`, `Game.cs`.
+
+## Decisions (and why)
+
+- Kept PlayerPrefs saves: on Windows they live in the registry under the company/product name, survive restarts, and need no file handling.
+
+## Verification
+
+- [x] Console: no errors (RL.Presentation.dll compiled)
+- [x] Test Runner EditMode: 35/35 passed
