@@ -138,9 +138,9 @@ namespace RL.Presentation
 
         void BuildStats()
         {
-            _coins = StatPill("Coins", "coin", Palette.Gold, 24, 236);
-            _rating = StatPill("Rating", "star", Palette.Gold, 274, 160);
-            _vpm = StatPill("Visitors", "visitor", Palette.Hex("A98BE0"), 448, 290);
+            _coins = StatPill("Coins", "coin", Palette.Gold, 24, 200);
+            _rating = StatPill("Rating", "star", Palette.Gold, 236, 140);
+            _vpm = StatPill("Visitors", "visitor", Palette.Hex("A98BE0"), 388, 250);
 
             var gear = UIFactory.MakeButton(Root, "Settings", "", Palette.Glass, Color.white, Panels.ShowSettings);
             gear.GetComponent<Image>().sprite = UIFactory.UISprite("pill");
@@ -151,7 +151,7 @@ namespace RL.Presentation
         void BuildHallCard()
         {
             var card = UIFactory.Panel(Root, "Hall", Palette.Cream);
-            card.rectTransform.Box(0.5f, 1f, 0, -20, 600, 104);
+            card.rectTransform.Box(0.5f, 1f, 0, -20, 460, 104);   // narrow enough to clear the stat pills on 16:10 laptops too
             card.raycastTarget = false;
             var title = UIFactory.Label(card.transform, "Title", "HALL I · ANCIENT EGYPT", 21, Palette.Muted, UIFactory.Heading, TextAnchor.MiddleCenter);
             title.rectTransform.Place(0, 0.55f, 1, 1, 10, 0, 10, 6);
