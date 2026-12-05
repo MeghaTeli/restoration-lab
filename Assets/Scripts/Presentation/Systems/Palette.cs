@@ -16,6 +16,13 @@ namespace RL.Presentation
         public static readonly Color Red = Hex("D1495B");
         public static readonly Color Dark = new Color(0.12f, 0.09f, 0.07f, 0.88f);
         public static readonly Color Dim = new Color(0.08f, 0.06f, 0.04f, 0.55f);
+        // Game UI design (Restoration Lab - Game UI.pdf)
+        public static readonly Color Purple = Hex("7E5BB5");
+        public static readonly Color Brown = Hex("8C7461");
+        public static readonly Color Night = Hex("2B211B");        // case sheet background
+        public static readonly Color Panel = Hex("3A2D25");        // dark panel on the case sheet
+        public static readonly Color Pink = Hex("FBE1E4");         // warning / wrong clue tile
+        public static readonly Color Glass = new Color(0.17f, 0.13f, 0.11f, 0.86f);   // dark HUD pills
 
         public static Color Material(string mat)
         {
