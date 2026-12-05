@@ -229,3 +229,13 @@ The hall stays exactly as the v3 pack left it; only the interface changed.
 ## Human cast v2 and the desert outside
 - Characters: Maya (player), Omar (Digger), Leo (Courier), Sam behind the ticket booth, Dr. Nadia beside the upgrades desk and four visitor looks, each with their own 18 frames in `Assets/Art/Sprites/Characters/<who>/`. The colour tints on staff and visitors are gone (they coloured the skin too). The pack's generator scripts are in `Tools/art/people/`.
 - Outside: no more dark void. `Tools/art/make_outside.py` writes `Assets/Resources/Halls/outside_egypt.txt`: a ring of sand 14 cells wide, a stone path out of the entrance lined with palms, four oasis patches, and scattered cacti, dry grass and sandstone rocks (only low ones near the open front edges so nothing hides the hall). Sprites come from the CC0 Kenney Nature Kit through `render_props.py` (`Tools/art/outdoor_spec.txt`; the renderer gained `material=!HEX` to replace a colour). The camera background is a warm haze. Preview: `docs/hall_preview_outside.png`.
+
+## Day 11 fixes from play-testing
+- Carried shards and artifacts now sit on the tray in the character's hands (front and back view, mirrored, bobbing with the walk), not above the head. Standing still while carrying keeps the tray pose instead of the empty-handed idle frame. Staff carry the same way.
+- The placeholder artifact lost its floor shadow (it showed on the person when carried).
+- HUD: smaller stat pills and a narrower Hall card, so the visitors pill is no longer covered on 16:10 laptop screens.
+- `CaseReplayTests`: all 8 reference solutions and all 12 look-alikes checked in code (55 tests).
+
+## Artifacts (guide Days 16-17)
+- One artifact per case in `Assets/Resources/Artifacts/<id>.png`: Offering Bowl, Scribe's Palette, Heart Scarab, Votive Stela, Canopic Jar of Neferhotep, Cosmetic Jar, Ka Statue of Meryt, Twin Jars of Imsety and Hapy. Built from simple shapes in `Tools/art/artifacts_spec.txt`; `render_props.py` gained `lathe=` (turned jars and bowls), `ring=` (painted bands) and `ball=` (heads, scarab back). Preview: `docs/previews/artifacts.png`.
+- They show on the carry tray, the pedestals (scale 0.9), the cabinet's middle shelf (scale 0.6) and the Case restored card. Pedestal and shelf now put the artifact's foot on the surface instead of 0.25 units above it.

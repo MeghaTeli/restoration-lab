@@ -223,7 +223,7 @@ def placeholder_artifact(out):
     d.polygon([(x * S, y * S) for x, y in [(128, 268), (148, 268), (168, 290), (172, 330), (160, 380), (150, 448), (128, 448)]], fill=(196, 182, 152, 255))
     d.ellipse([104 * S, 248 * S, 152 * S, 276 * S], fill=(236, 226, 204, 255))
     d.rectangle([90 * S, 318 * S, 166 * S, 326 * S], fill=(42, 157, 143, 200))
-    d.ellipse([86 * S, 496 * S, 170 * S, 510 * S], fill=(0, 0, 0, 60))
+    # no floor shadow: the jar is also drawn on the carry tray, where a shadow would land on the person
     im = done(im, w, h).filter(ImageFilter.GaussianBlur(0.6))
     save(im, os.path.join(out, "Artifacts", "placeholder.png"))
 
