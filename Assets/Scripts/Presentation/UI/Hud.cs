@@ -165,15 +165,16 @@ namespace RL.Presentation
         void BuildCuratorCard()
         {
             var card = UIFactory.Panel(Root, "Curator", Palette.Cream);
-            card.rectTransform.Box(0f, 1f, 24, -112, 440, 176);
+            card.rectTransform.Box(0f, 1f, 24, -112, 440, 196);
             card.raycastTarget = false;
             _curatorCard = card.gameObject;
             var tag = UIFactory.Label(card.transform, "Tag", "CURATOR REQUEST", 19, Palette.Muted, UIFactory.Heading);
             tag.rectTransform.Place(0, 1, 1, 1, 22, -46, 22, 14);
             _curatorCount = UIFactory.Label(card.transform, "Count", "", 21, Palette.Teal, UIFactory.Heading, TextAnchor.MiddleRight);
             _curatorCount.rectTransform.Place(0, 1, 1, 1, 22, -46, 22, 14);
-            _curatorText = UIFactory.Label(card.transform, "Text", "", 25, Palette.Ink, UIFactory.Heading);
-            _curatorText.rectTransform.Place(0, 1, 1, 1, 22, -98, 22, 48);
+            _curatorText = UIFactory.Label(card.transform, "Text", "", 23, Palette.Ink, UIFactory.Heading);
+            _curatorText.lineSpacing = 0.95f;   // two-line requests must stay above the bar
+            _curatorText.rectTransform.Place(0, 1, 1, 1, 22, -114, 22, 48);
             _curatorBar = Bar(card.transform, "Bar", Palette.Line, Palette.Teal);
             _curatorBar.transform.parent.GetComponent<RectTransform>().Place(0, 0, 1, 0, 22, 66, 22, -80);
             _curatorCoins = Chip(card.transform, "Coins", "coin", 22, 70);
