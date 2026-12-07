@@ -238,7 +238,7 @@ namespace RL.Presentation
             tile.rectTransform.Place(i / 3f, 0, (i + 1) / 3f, 1, 8, 0, 8, 0);
             UIFactory.Picture(tile.transform, "Icon", UIFactory.Icon(icon), color).rectTransform.Box(0.5f, 1f, 0, -14, 40, 40);
             UIFactory.Label(tile.transform, "Value", value, 32, Palette.Ink, UIFactory.Heading, TextAnchor.MiddleCenter).rectTransform.Place(0, 0.3f, 1, 0.68f);
-            UIFactory.Label(tile.transform, "Label", label, 19, Palette.Muted, UIFactory.Heading, TextAnchor.MiddleCenter).rectTransform.Place(0, 0.04f, 1, 0.32f);
+            UIFactory.Label(tile.transform, "Label", label, 21, Palette.Muted, UIFactory.Heading, TextAnchor.MiddleCenter).rectTransform.Place(0, 0.04f, 1, 0.32f);
         }
 
         // ------------------------------------------------------------------ settings
@@ -252,6 +252,8 @@ namespace RL.Presentation
             Toggle(c, "Reviewer mode (unlock everything, lots of coins)", g.Save.settings.reviewerUnlock, v => g.SetReviewerUnlock(v));
             Row(c, "How to play", Palette.Sand, Palette.Ink, ShowTitle);
             Row(c, "Credits", Palette.Sand, Palette.Ink, ShowCredits);
+            if (Debug.isDebugBuild && System.IO.File.Exists(EconomyLog.FilePath))   // Editor and dev builds only (Day 20 timed run)
+                Row(c, "Open economy run log", Palette.Sand, Palette.Ink, () => Application.OpenURL("file:///" + EconomyLog.FilePath.Replace('\\', '/')));
             Row(c, "Reset progress", Palette.Red, Color.white, ConfirmReset);
         }
 

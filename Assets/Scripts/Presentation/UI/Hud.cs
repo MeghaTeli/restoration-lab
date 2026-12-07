@@ -102,8 +102,9 @@ namespace RL.Presentation
             var scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);   // landscape (Windows desktop and laptop)
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            // Expand: the whole 1920x1080 layout always fits. 16:10 and 3:2 laptops get extra height, ultrawide gets
+            // extra width; nothing is squeezed or cut off (Day 21, adapted from phones to Windows screens).
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             Root = (RectTransform)canvasGo.transform;
             if (FindFirstObjectByType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule)).transform.SetParent(transform, false);
@@ -168,7 +169,7 @@ namespace RL.Presentation
             card.rectTransform.Box(0f, 1f, 24, -112, 440, 196);
             card.raycastTarget = false;
             _curatorCard = card.gameObject;
-            var tag = UIFactory.Label(card.transform, "Tag", "CURATOR REQUEST", 19, Palette.Muted, UIFactory.Heading);
+            var tag = UIFactory.Label(card.transform, "Tag", "CURATOR REQUEST", 21, Palette.Muted, UIFactory.Heading);
             tag.rectTransform.Place(0, 1, 1, 1, 22, -46, 22, 14);
             _curatorCount = UIFactory.Label(card.transform, "Count", "", 21, Palette.Teal, UIFactory.Heading, TextAnchor.MiddleRight);
             _curatorCount.rectTransform.Place(0, 1, 1, 1, 22, -46, 22, 14);
@@ -267,7 +268,7 @@ namespace RL.Presentation
             card.rectTransform.sizeDelta = new Vector2(260, 98);
             var title = UIFactory.Label(card.transform, "Title", "", 22, Palette.Ink, UIFactory.Heading);
             title.rectTransform.Place(0, 1, 1, 1, 16, -40, 12, 10);
-            var caption = UIFactory.Label(card.transform, "Caption", "", 18, Palette.Muted, UIFactory.Heading);
+            var caption = UIFactory.Label(card.transform, "Caption", "", 20, Palette.Muted, UIFactory.Heading);
             caption.rectTransform.Place(0, 0, 1, 0, 16, 8, 12, -32);
             var segs = UIFactory.Rect("Segments", card.transform).Place(0, 0.42f, 1, 0.56f, 16, 0, 16, 0);
             var hl = segs.gameObject.AddComponent<HorizontalLayoutGroup>();
