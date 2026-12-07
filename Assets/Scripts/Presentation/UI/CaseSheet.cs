@@ -329,9 +329,13 @@ namespace RL.Presentation
             float alpha = open ? 1f : 0.55f;
             var mat = Palette.Material(sh.Material);
             var pic = UIFactory.Picture(card.transform, "Shard", Resources.Load<Sprite>("Shards/shard_" + sh.Shape), new Color(mat.r, mat.g, mat.b, alpha));
-            pic.rectTransform.Place(0.34f, 0.56f, 0.66f, 0.94f);
+            pic.rectTransform.Place(0.2f, 0.5f, 0.8f, 0.97f);
+            // the shard's marking, drawn over it (Resources/Shards/mark_<mark>, made by Tools/art/make_shards.py)
+            var mark = Resources.Load<Sprite>("Shards/mark_" + sh.Mark);
+            if (mark != null && sh.Mark != "plain")
+                UIFactory.Picture(card.transform, "Mark", mark, new Color(1, 1, 1, alpha)).rectTransform.Place(0.2f, 0.5f, 0.8f, 0.97f);
             var name = UIFactory.Label(card.transform, "Name", $"{sh.Id} · {sh.Shape}", 22, new Color(Palette.Ink.r, Palette.Ink.g, Palette.Ink.b, open ? 1f : 0.6f), UIFactory.Heading, TextAnchor.MiddleCenter);
-            name.rectTransform.Place(0, 0.28f, 1, 0.56f, 4, 0, 4, 0);
+            name.rectTransform.Place(0, 0.27f, 1, 0.5f, 4, 0, 4, 0);
             string sub = placed ? "placed" : flagged ? "flagged" : stored ? "in storage · tap" : sh.Mark;
             UIFactory.Label(card.transform, "Sub", sub, 18, flagged ? Palette.Red : Palette.Muted, UIFactory.Heading, TextAnchor.MiddleCenter).rectTransform.Place(0, 0.04f, 1, 0.3f);
         }
