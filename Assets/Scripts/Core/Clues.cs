@@ -25,6 +25,9 @@ namespace RL.Core
                 case "NK-B": return "New Kingdom, style B";
                 case "MK-A": return "Middle Kingdom, style A";
                 case "LP-C": return "Late Period, style C";
+                case "AUG-A": return "Augustan, style A";
+                case "FLA-B": return "Flavian, style B";
+                case "SEV-C": return "Severan, style C";
                 default: return code;
             }
         }

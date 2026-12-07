@@ -23,6 +23,7 @@ namespace RL.Core
         class CaseJson
         {
             public string id, name, tier, teaches, display;
+            public int hall;
             public List<BenchJson> benches; public List<ShardJson> shards; public List<string> hints;
         }
         class CatalogJson { public List<string> cases; }
@@ -56,7 +57,7 @@ namespace RL.Core
                 throw new CaseFormatException($"{c.id}: duplicate shard id");
 
             return new CaseDef(c.id, c.name, c.tier, c.teaches ?? "", string.IsNullOrEmpty(c.display) ? "pedestal" : c.display,
-                               benches, shards, c.hints);
+                               benches, shards, c.hints, c.hall);
         }
 
         public static List<string> ParseCatalog(string json)

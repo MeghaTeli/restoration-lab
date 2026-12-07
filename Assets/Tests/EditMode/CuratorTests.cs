@@ -51,7 +51,7 @@ namespace RL.Tests
             var cases = TestCases.Catalog().ToDictionary(id => id, TestCases.Load);
             var s = SaveCodec.Fresh();
             var paidAt = new Dictionary<string, string>();
-            foreach (var id in TestCases.Catalog())
+            foreach (var id in TestCases.Catalog().Where(id => cases[id].Hall == 1))   // the Egypt requests: Hall I only
             {
                 Play(cases[id], s);
                 long before = s.coins;

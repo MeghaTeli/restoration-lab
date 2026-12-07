@@ -34,6 +34,16 @@ namespace RL.Core
         public const float PlayerSpeed = 1.7f;       // world units per second (about 3 tiles/s along a grid axis)
         public const float DiggerSecondsPerShard = 4f;
 
+        // Hall II stage 3: Roman shards are dug up in the yard and washed at the basin before the bench takes them.
+        public const int DigStrokesPerFind = 2;      // trowel strokes at a pit for one find
+        public const int ShardsPerFind = 2;          // same as a crate visit, so a Roman case costs two presses more per find
+        // Night tours: a group follows you past a few displays after dark, once a night.
+        public const int TourMinDisplayed = 3;
+        public const int TourMaxStops = 4;
+        public const int TourPayPerStop = 100;       // tips at each stop
+        public const int TourFinishBonus = 300;      // paid only when every stop is seen
+        public const float TourRating = 0.1f;        // a finished tour is good word of mouth
+
         // Day 20 timed run: the first curator request (+2,000 after T3) made everything affordable at M1. Courier
         // (meant for after M2) and the large satchel (meant for late) now cost more than M1 can pay; the M2 payouts
         // (forgery bounty, +1,500 and +2,500 from the curator) reach them.

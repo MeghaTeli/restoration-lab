@@ -264,3 +264,85 @@ The hall stays exactly as the v3 pack left it; only the interface changed.
 - No text below 20 at the reference size (about 14 px on a 1366x768 laptop): the curator tag, bench caption, case-file labels and restored-card tile labels went from 18-19 to 20-21.
 - `Restoration Lab > 4. Add Windows Screen Sizes` adds eight "RL ..." sizes to the Game view dropdown for the sweep. Checklist: `docs/QA_Day21.md`.
 - Day 20 timed run result: with 1,000 start coins the Digger and Satchel 8 were affordable before T1, and the +2,000 curator payout after T3 made Magnifier, Bench 2, Courier and Satchel 10 all affordable at M1. Tuned in `Balance.cs` only: start coins 1,000 → 300 (Digger now needs T1–T3 tickets and the T3 forgery bounty), Courier 1,500 → 2,500 and Large satchel 2,400 → 3,000 (both need the M2 payouts). The run log now also records what the start coins buy at 0:00.
+
+## Audio mix (guide Day 22)
+- `AudioManager` mix table: one level per effect, so the sounds heard most (footstep, chime, register, UI taps) sit lower than rare ones (fanfare, unlock). Footsteps every 0.42 s instead of 0.38 s.
+- Effects play on a pool of six sources. Before, the random pitch was set on the one shared source, which also bent any sound still ringing (a fanfare could slide in pitch when a footstep played). Repeated sounds vary by ±8 %, and the same sound is not started twice within 60 ms.
+- The title card now plays `title_loop` (it was never used); Begin / Continue crossfades to the hall loop. Both loops were measured: no gap or click at the loop point.
+- Settings are saved when any panel closes, so slider changes survive a forced close.
+- New music (`Tools/audio/make_music.py`, made from maths, your own work): the old loops were a few held sine tones with no melody. Second version after "too sharp": melody and ney an octave lower, darker plucks, soft drum without noise ticks, highs rolled off above 2 kHz, peaks at -8 dB. Hall: 16 bars at 84 BPM in D Hijaz, a plucked oud tune with tremolo on long notes, bass on the roots, a harmonium drone, a frame drum in the maqsum rhythm, and in the second half a ney flute answer and the full rhythm; stereo with a stone-room reverb, ~46 s, wrapped so it loops without a seam. Title: the same tune at 72 BPM with oud and ney, no drums. `make_sfx.py` no longer overwrites the music.
+
+## The first three minutes, autopilot and a hall that comes alive (guide Day 23, extended)
+- Guidance lives in the game: Dr. Nadia, the curator, talks you through T1 in a speech card with her portrait (typewriter text, five progress dots), and `GuideMarkers` draws the way in the hall itself: a wave of golden lights along the walking path from Maya to the next station, a pulsing ring under it and a gold arrow above it. After the first display she sends you to the ticket booth, then steps back. The step comes from the save (`Onboarding.Next`, `OnboardingTests`).
+- Autopilot (F5, F6 for 1x/2x/4x): Maya plays by herself with the real rules: walks the grid to the crates, delivers, opens the case and solves it shard by shard in the sheet (select, then place / flag / store, so every move is visible), carries the artifact to its pedestal, collects tickets and buys upgrades. Mentioned on the title card.
+- Case sheet: the artifact's picture sits behind its slots as a ghost that fills in as pieces go back and glows when whole; each slot shows the missing piece's outline and mark, then the real shard once placed.
+- Hall revival (`HallRevival`, `RevivalItem`, tagged by SceneBuilder): the number of artifacts on display (0-8) is the hall's stage. At 0 it is dim and cool with rubble along the walls and its furnishings missing (rubble stands in for solid pieces); each display clears rubble and brings things back with a pop and a line from the curator: carpets (1), banners and torches lit (2), palms and benches (3), braziers lit (4), the sarcophagus (5), obelisks (6), urns and vases (7), full golden light (8). The global light warms with every stage but never goes dark, because the desert outside shares it. The scene is saved finished, so edit mode shows the whole hall.
+- Restoration board: the case sheet's middle is now the artifact itself, broken into its real pieces (`Tools/art/make_artifact_pieces.py` renders each artifact 4x sharper and cuts it top to bottom along jagged break lines, one piece per slot; the twin jars are split down the middle first; 56 files in `Resources/ArtifactPieces`). Missing pieces are dark gaps with a small label (shape · mark); gaps the selected shard has the shape for glow gold. Drag a shard from the bench onto a gap (or select it and click the gap): a right piece snaps in with a warm flash, a wrong one shakes red. The bench shows each shard as the piece it looks like (tinted when its material differs). When the last piece goes in, the whole artifact glows, stars fly out and RESTORED is stamped, then the Case restored card follows.
+- Day cycle (`DayCycle`, 8 real minutes a day): dawn, morning, midday, evening, dusk, night. The light colour and brightness follow the time (blue but playable at night), flames burn brighter after dark and the desert sky turns navy. A pill beside the settings button shows the time of day; F7 skips ahead.
+
+## Hall II, stage 1: the Roman wing and the corridor
+
+- The museum layout is now 30 x 14 cells: Hall I (columns 0-13, unchanged), a two-cell corridor (columns 14-15,
+  rows 10-11) and Hall II, the Roman wing (columns 16-29). `HallLayout` has `Width` and `Height` instead of `Size`,
+  and the floor glyph `_` means "no floor" (the desert between the halls; never walkable).
+- Hall II: white marble with a darker border and a terracotta checker in the middle, a pillar colonnade on the side
+  facing Hall I instead of a wall, six plinths and two showcases (empty for now: its cases are stage 2), urns, an
+  altar, benches, palms, a brazier, torches and banners, and a red runner from the corridor.
+- The corridor has a rope gate (`HallGate`, layout role `gate`). It blocks the way until all 8 Hall I artifacts are
+  on display; then the rope drops, `HallLayout.GateOpen` lets paths use the corridor and Dr. Nadia announces it.
+  Walking up to it earlier tells you how many artifacts are left.
+- The edge collider is traced round every floor cell, so it follows both halls and the corridor.
+- `make_outside.py` keeps the desert off the new floor, leaves the gap between the halls as plain sand and moves an
+  oasis that was where Hall II now stands. `preview_hall.py` draws wide layouts.
+- Tests: the layout is 30 x 14; Hall II is unreachable with the gate closed and reachable with it open; the gap
+  between the halls has no floor.
+
+## Hall II, stage 2: the Roman cases
+
+- Six Roman cases after the eight Egyptian ones (`"hall": 2` in the case file): R1 Portrait Bust of Livia (marble),
+  R2 Wine Amphora (terracotta), R3 Bronze Statuette of Mercury, R4 Glass Perfume Flask, R5 Oil Lamp of Fortis and
+  R6 Mosaic of the Seasons (Expert). New vocabulary: materials marble, bronze, terracotta and glass; styles AUG-A
+  (Augustan), FLA-B (Flavian), SEV-C (Severan); hand tools iron chisel, casting file, potter's wheel, blowpipe and
+  clay mould; marks laurel and letters. `rl_validate.py` knows them and `expected.json` has all 14 solutions.
+- A hall's cases start only when every artifact of the halls before it is on display (`Progression.HallOpen`), the
+  same rule that drops the rope gate.
+- Hall II has its own workshop at the back: a crate and the Roman workbench. Stations carry their hall; crates and
+  benches only work for cases of their own hall, and say where to go otherwise. The Digger, the Courier, the
+  autopilot and the guide all go to the hall of the current work (`Game.WorkHall`).
+- Displays are grouped by the case file's `display`: Hall I's pedestals and cabinet, Hall II's 4 plinths and 2
+  showcases (`Progression.DisplayOrder`, `PedestalStation.group` / `Accepts`). Visitors walk through the corridor
+  to look at Roman pieces once they are on show.
+- Dr. Nadia guides the first Roman case step by step, like the first Egyptian one (`Onboarding` per hall,
+  `SaveData.toured`). The hall card on the HUD switches to "HALL II · ANCIENT ROME" with its own count.
+- Art: the six artifacts are box/lathe models in `artifacts_spec.txt` (hall sprites in `Resources/Artifacts`, broken
+  pieces for the board in `Resources/ArtifactPieces`); `make_shards.py --marks=laurel,letters` draws the new marks.
+- Tests: `HallTwoTests` (cases and displays match the layout, cases wait for Hall I, displays fill per kind, the
+  Roman guide, every Hall II station reachable through the corridor). Path tests load the layout with the gate open.
+- Fix: shards left in the satchel after a case could block the game. The autopilot would not buy Bench 2 with
+  full hands (it stood at the booth collecting coins forever at E2), and a player holding spare shards could not
+  pick up a finished artifact. Now the autopilot delivers shards the bench still needs first and buys Bench 2 as
+  soon as it has the coins; taking an artifact sends spare shards back to storage (`Game.SpareShards`,
+  `Game.CanTakeArtifact`).
+
+## Hall II, stage 3: the dig, the wash basin and night tours
+
+- **Excavation yard.** The museum is now 30 x 19: a 10 x 5 yard of packed earth opens off the front of Hall II
+  (columns 18-27, rows 14-18) with two roped-off dig pits and tools lying around. Roman shards no longer come in a
+  crate (Hall II's crate is gone): press at a pit to dig; every `Balance.DigStrokesPerFind` (2) strokes turn up
+  `ShardsPerFind` (2) muddy shards. The pit jolts on each stroke and shows "Digging 1/2".
+- **Wash basin.** Beside the Roman workbench. Muddy shards (`SaveData.carriedDirty`, drawn brown on the tray and
+  in the carry tag) must be washed before the bench takes them; one press washes them all. The satchel limit counts
+  clean and muddy together (`Excavation.Carried`). Hall I is unchanged: its crates hold clean shards.
+- **Night tours.** A lantern by the entrance. After dark (`DayCycle.IsNight`), with 3 or more artifacts on display,
+  press it: three visitors follow your footsteps to up to 4 displays (`NightTour.PickStops`: spread over everything
+  on show, always including the newest). The next stop glows, has a purple bubble and the golden trail points to
+  it. Each stop pays 100 in tips; all stops pay a 300 bonus and +0.1 rating. One tour a night (`DayCycle.Day`);
+  at dawn the group goes home and you keep the tips.
+- The Roman guide has six steps (dig, wash, deliver, open, pick up, display); the dots on the guide card follow
+  the hall (`Onboarding.StepCount(hall)`, `Number(step, hall)`).
+- The Digger digs at a pit, washes at the basin and carries the shards to the Roman bench. The autopilot digs,
+  washes, and runs a tour every night.
+- Art: `dig_pit`, `wash_basin` and `tour_lantern` are `box:` models in `Tools/art/props_spec.txt`; the yard is kept
+  clear of desert props by `make_outside.py`. Sounds: `dig.wav` and `splash.wav` from `Tools/audio/make_sfx.py`.
+- Tests: `StageThreeTests` (digging, washing, old saves, the Roman guide, tour stops and pay) and a Digger path test
+  pit -> basin -> Roman bench; the player can reach every station including the new ones.

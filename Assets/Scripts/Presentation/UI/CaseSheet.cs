@@ -14,6 +14,9 @@ namespace RL.Presentation
         static RectTransform _root, _facts, _slots, _chips, _tray, _clues, _benchTabs;
         static Text _tier, _title, _slotHeader, _mistakes, _detailTitle, _feedback;
         static Image _detailFrame, _toolView;
+        static (int bench, string slot)? _justPlaced, _justRefused;
+        static bool _revealing;
+        public static RectTransform Root => _root;
         static Button _place, _store, _flag;
         static GridLayoutGroup _grid;
         static int _bench;
@@ -77,10 +80,8 @@ namespace RL.Presentation
             _slotHeader = UIFactory.Label(mid.transform, "Header", "ARTIFACT · 3 OF 5 SLOTS", 22, Palette.Hex("D8C6AE"), UIFactory.Heading, TextAnchor.MiddleCenter);
             _slotHeader.rectTransform.Place(0, 1, 1, 1, 20, -66, 20, 22);
             _benchTabs = UIFactory.Rect("BenchTabs", mid.transform).Place(0.1f, 1, 0.9f, 1, 0, -128, 0, 74);
-            _slots = UIFactory.Rect("Slots", mid.transform).Place(0, 0, 1, 1, 30, 96, 30, 140);
-            var sv = _slots.gameObject.AddComponent<VerticalLayoutGroup>();
-            sv.spacing = 12; sv.childAlignment = TextAnchor.MiddleCenter; sv.childControlHeight = true; sv.childControlWidth = false;
-            sv.childForceExpandHeight = false; sv.childForceExpandWidth = false;
+            // the restoration board: the artifact itself, broken into its pieces (Resources/ArtifactPieces)
+            _slots = UIFactory.Rect("Board", mid.transform).Place(0, 0, 1, 1, 20, 92, 20, 140);
             _chips = UIFactory.Rect("Chips", mid.transform).Place(0, 0, 1, 0, 20, 24, 20, -76);
             var ch = _chips.gameObject.AddComponent<HorizontalLayoutGroup>();
             ch.spacing = 12; ch.childAlignment = TextAnchor.MiddleCenter; ch.childControlWidth = false; ch.childControlHeight = false;
@@ -179,20 +180,66 @@ namespace RL.Presentation
             if (_selected == null) { SetFeedback(Feedback.Text("select_first"), Palette.Red); return; }
             string before = Game.I.ActiveCase.Id;
             var r = Game.I.Act(_selected, ActionKind.Place, _bench, slot);
-            if (r.Accepted) _selected = null;
+            if (r.Accepted) { _justPlaced = (_bench, slot); _selected = null; }
+            else if (r.Mistake) _justRefused = (_bench, slot);
             AfterAction(before);
+            _justPlaced = _justRefused = null;
+        }
+
+        /// <summary>A drag started on a shard card: select it and light up the gaps it could fill.</summary>
+        public static void BeginDrag(string shardId)
+        {
+            if (_revealing) return;
+            _selected = shardId;
+            var g = Game.I;
+            DrawBoard(g.ActiveCase, g.ActiveState);
+            DrawDetail(g, g.ActiveCase, g.ActiveCase.Benches[_bench]);
+        }
+
+        /// <summary>A shard was dropped on (or a gap clicked in) the artifact.</summary>
+        public static void PlaceOn(int bench, string slot)
+        {
+            if (_revealing) return;
+            if (_selected == null) { SetFeedback("Pick a shard first: drag one from the bench onto the artifact.", Palette.Red); return; }
+            _bench = bench;
+            Place(slot);
+        }
+
+        /// <summary>Autopilot: first select the next open shard (so you see it highlighted and its clues), then on
+        /// the next call do what the clues say: place it in its slot, flag it, or put it in storage.</summary>
+        public static void AutoStep()
+        {
+            if (_revealing) return;
+            var g = Game.I; var c = g.ActiveCase; var s = g.ActiveState;
+            if (c == null) { Close(); return; }
+            if (_selected == null)
+            {
+                var next = c.Shards.FirstOrDefault(sh => !s.IsResolved(sh.Id));
+                if (next == null) { Close(); return; }
+                _selected = next.Id;
+                var d0 = CaseRules.Decide(c, next);
+                if (d0.Kind == ActionKind.Place && d0.Bench != _bench) _bench = d0.Bench;   // twin jars: show the right jar
+                SetFeedback($"Examining shard {next.Id}…", Palette.Muted);
+                Redraw();
+                return;
+            }
+            var d = CaseRules.Decide(c, _selected);
+            if (d.Kind == ActionKind.Place) { _bench = d.Bench; Place(d.Slot); }
+            else Do(d.Kind);
         }
 
         static void AfterAction(string caseBefore)
         {
-            // When the last slot is filled, Game finishes the case and moves on to the next one: close the sheet.
-            if (Game.I.ActiveCase == null || Game.I.ActiveCase.Id != caseBefore) { Close(); return; }
+            // When the last piece goes in, Game finishes the case and moves on: Reveal (started by the CaseRestored
+            // event) shows the whole artifact, then closes the sheet.
+            if (Game.I.ActiveCase == null || Game.I.ActiveCase.Id != caseBefore) { if (!_revealing) Close(); return; }
             Redraw();
         }
 
         // ------------------------------------------------------------------ drawing
         static void Redraw()
         {
+            if (_revealing) return;
             var g = Game.I; var c = g.ActiveCase; var s = g.ActiveState;
             if (c == null) { Close(); return; }
             var b = c.Benches[_bench];
@@ -203,7 +250,7 @@ namespace RL.Presentation
 
             DrawFacts(b);
             DrawTabs(c);
-            DrawSlots(b, s);
+            DrawBoard(c, s);
             DrawChips(s);
             DrawTray(c, s);
             DrawDetail(g, c, b);
@@ -213,7 +260,7 @@ namespace RL.Presentation
         {
             UIFactory.Clear(_facts);
             FactCard("Material", Cap(b.Material));
-            FactCard("Era · cartouche style", Clues.StyleName(b.Style));
+            FactCard("Era · style", Clues.StyleName(b.Style));
             FactCard("Allowed tool marks", Cap(string.Join(", ", b.Tools)));
             var warn = UIFactory.Panel(_facts, "Warning", Palette.Pink);
             warn.gameObject.AddComponent<LayoutElement>().preferredHeight = 104;
@@ -259,32 +306,143 @@ namespace RL.Presentation
             }
         }
 
-        static void DrawSlots(BenchDef b, CaseState s)
+        // ------------------------------------------------------------------ the restoration board
+#pragma warning disable 0649
+        [System.Serializable] class PieceInfo { public int bench; public string slot; public int x, y, w, h; }
+        [System.Serializable] class PieceFile { public int w, h; public PieceInfo[] pieces; }
+#pragma warning restore 0649
+        static PieceFile _pieces; static string _piecesFor;
+
+        static PieceFile Pieces(string caseId)
+        {
+            if (_piecesFor == caseId) return _pieces;
+            _piecesFor = caseId;
+            var ta = Resources.Load<TextAsset>("ArtifactPieces/" + caseId);
+            _pieces = ta != null ? JsonUtility.FromJson<PieceFile>(ta.text) : null;
+            return _pieces;
+        }
+
+        static Vector2 BoardSize => new Vector2(_slots.rect.width > 10 ? _slots.rect.width : 640f, _slots.rect.height > 10 ? _slots.rect.height : 640f);
+
+        /// <summary>Scale and top-left corner that fit the whole artifact in the board.</summary>
+        static (float k, Vector2 origin) Fit(PieceFile pf, float fill = 0.86f)
+        {
+            var size = BoardSize;
+            float k = Mathf.Min((size.x - 260f) / pf.w, size.y / pf.h) * fill;     // room on the sides for the labels
+            return (k, new Vector2(-pf.w * k / 2f, pf.h * k / 2f));
+        }
+
+        static readonly Color GapColor = new Color(0.14f, 0.1f, 0.08f, 0.62f);
+
+        /// <summary>The artifact drawn from its own pieces: placed ones in full colour, missing ones as dark gaps
+        /// labelled with the piece they need. Drag a shard onto a gap (or select one and click a gap). Gaps the
+        /// selected shard has the shape for glow gold.</summary>
+        static void DrawBoard(CaseDef c, CaseState s)
         {
             UIFactory.Clear(_slots);
-            int filledHere = b.Slots.Count(sl => s.IsFilled(_bench, sl.Id));
-            _slotHeader.text = $"ARTIFACT · {filledHere} OF {b.Slots.Count} SLOTS";
-            float panelW = _slots.rect.width > 10 ? _slots.rect.width : 640f;
-            float h = Mathf.Min(118f, (_slots.rect.height > 10 ? _slots.rect.height : 700f) / b.Slots.Count - 12f);
-            var sel = _selected != null ? Game.I.ActiveCase.Shard(_selected) : null;
-            foreach (var slot in b.Slots)
+            int filledAll = 0;
+            for (int i = 0; i < c.Benches.Count; i++) filledAll += c.Benches[i].Slots.Count(sl => s.IsFilled(i, sl.Id));
+            _slotHeader.text = $"ARTIFACT · {filledAll} OF {c.SlotCount} PIECES · DRAG SHARDS ONTO IT";
+            var pf = Pieces(c.Id);
+            if (pf == null) return;
+            var (k, origin) = Fit(pf);
+            var sel = _selected != null ? c.Shard(_selected) : null;
+            foreach (var p in pf.pieces)
             {
-                string filled = s.ShardIn(_bench, slot.Id);
+                if (p.bench >= c.Benches.Count) continue;
+                var slot = c.Benches[p.bench].Slots.FirstOrDefault(x => x.Id == p.slot);
+                if (slot == null) continue;
+                string filled = s.ShardIn(p.bench, p.slot);
                 bool target = filled == null && sel != null && sel.Shape == slot.Shape;
-                var fill = filled != null ? Palette.Material(b.Material) : target ? Palette.Hex("4A3A22") : new Color(1, 1, 1, 0.04f);
-                string id = slot.Id;
-                var btn = UIFactory.MakeButton(_slots, "Slot " + id, "", fill, Palette.Ink, () => Place(id), 26);
-                btn.interactable = filled == null;
-                var cols = btn.colors; cols.disabledColor = Color.white; btn.colors = cols;
-                btn.GetComponent<RectTransform>().sizeDelta = new Vector2(panelW * SlotWidth(slot.Shape), h);
-                var le = btn.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = h;
-                var ring = UIFactory.Panel(btn.transform, "Ring", filled != null ? Palette.Teal : target ? Palette.Gold : Palette.Hex("8C7461"), "outline");
-                ring.rectTransform.Place(0, 0, 1, 1); ring.raycastTarget = false;
-                string text = $"{slot.Shape} · {slot.Mark}" + (filled != null ? $"  <size=18>(shard {filled})</size>" : "");
-                var t = UIFactory.Label(btn.transform, "Text", text, 26, filled != null ? Palette.Ink : target ? Palette.Gold : Palette.Hex("D8C6AE"), UIFactory.Heading, TextAnchor.MiddleCenter);
-                t.rectTransform.Place(0, 0, 1, 1, 8, 0, 8, 0);
-                t.supportRichText = true;
+                var img = UIFactory.Picture(_slots, $"Piece {p.bench}.{p.slot}", Resources.Load<Sprite>($"ArtifactPieces/{c.Id}_{p.bench}_{p.slot}"),
+                                            filled != null ? Color.white : GapColor);
+                var rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0f, 1f);
+                rt.anchoredPosition = origin + new Vector2(p.x * k, -p.y * k);
+                rt.sizeDelta = new Vector2(p.w * k, p.h * k);
+                img.raycastTarget = filled == null;
+                if (filled == null)
+                {
+                    img.alphaHitTestMinimumThreshold = 0.1f;          // click the piece's own outline
+                    var pt = img.gameObject.AddComponent<PieceTarget>(); pt.bench = p.bench; pt.slot = p.slot;
+                    if (target) { var pu = img.gameObject.AddComponent<UIPulse>(); pu.a = new Color(0.55f, 0.4f, 0.12f, 0.75f); pu.b = new Color(1f, 0.82f, 0.35f, 0.9f); }
+                    PieceTag(slot, p, k, origin, c.IsTwin && p.bench == 0, target);
+                }
+                if (_justPlaced.HasValue && _justPlaced.Value.bench == p.bench && _justPlaced.Value.slot == p.slot) img.gameObject.AddComponent<UISnap>();
+                if (_justRefused.HasValue && _justRefused.Value.bench == p.bench && _justRefused.Value.slot == p.slot && filled == null)
+                    img.gameObject.AddComponent<UIShake>().rest = target ? new Color(1f, 0.82f, 0.35f, 0.9f) : GapColor;
             }
+        }
+
+        /// <summary>A small label beside a gap: the shape and mark the missing piece has.</summary>
+        static void PieceTag(SlotDef slot, PieceInfo p, float k, Vector2 origin, bool left, bool target)
+        {
+            var bg = UIFactory.Panel(_slots, "Tag " + slot.Id, target ? Palette.Gold : new Color(0.1f, 0.08f, 0.06f, 0.85f), "pill");
+            bg.raycastTarget = false;
+            var rt = bg.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(left ? 1f : 0f, 0.5f);
+            float y = origin.y - (p.y + p.h * 0.5f) * k;
+            float x = left ? origin.x + p.x * k - 10f : origin.x + (p.x + p.w) * k + 10f;
+            rt.anchoredPosition = new Vector2(x, y);
+            string text = slot.Mark == "plain" ? slot.Shape : $"{slot.Shape} · {slot.Mark}";
+            rt.sizeDelta = new Vector2(11 * text.Length + 34, 36);
+            UIFactory.Label(bg.transform, "Text", text, 19, target ? Palette.Ink : Palette.Hex("E8DCC8"), UIFactory.Heading, TextAnchor.MiddleCenter)
+                .rectTransform.Place(0, 0, 1, 1);
+        }
+
+        /// <summary>The case is solved: the pieces close up into the whole artifact, it glows, stars fly out and
+        /// RESTORED is stamped under it. Then the sheet closes and the Case restored card follows.</summary>
+        public static void Reveal(CaseDef c, System.Action after)
+        {
+            if (!IsOpen || Hud.I == null) { after?.Invoke(); return; }
+            Hud.I.StartCoroutine(RevealRoutine(c, after));
+        }
+
+        static System.Collections.IEnumerator RevealRoutine(CaseDef c, System.Action after)
+        {
+            _revealing = true;
+            _selected = null;
+            UIFactory.Clear(_slots);
+            UIFactory.Clear(_tray);
+            SetFeedback("", Palette.Muted);
+            _slotHeader.text = "ARTIFACT · COMPLETE";
+            var pf = Pieces(c.Id);
+            var full = Resources.Load<Sprite>("ArtifactPieces/" + c.Id);
+            float k = pf != null ? Fit(pf, 0.92f).k : 1f;
+            Vector2 size = pf != null ? new Vector2(pf.w * k, pf.h * k) : new Vector2(300, 300);
+            var glow = UIFactory.Panel(_slots, "Glow", new Color(1f, 0.82f, 0.4f, 0f), "pill");
+            glow.rectTransform.anchorMin = glow.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            glow.rectTransform.sizeDelta = size * 1.25f; glow.raycastTarget = false;
+            var art = UIFactory.Picture(_slots, "Restored", full, Color.white);
+            art.rectTransform.anchorMin = art.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            art.rectTransform.sizeDelta = size; art.preserveAspect = true; art.raycastTarget = false;
+            var stamp = UIFactory.Label(_slots, "Stamp", "RESTORED", 54, Palette.Gold, UIFactory.Heading, TextAnchor.MiddleCenter);
+            stamp.rectTransform.anchorMin = stamp.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            stamp.rectTransform.sizeDelta = new Vector2(500, 80); stamp.rectTransform.anchoredPosition = new Vector2(0, 40);
+            stamp.color = new Color(1f, 0.8f, 0.3f, 0f);
+            for (int i = 0; i < 14; i++)
+            {
+                var star = UIFactory.Picture(_slots, "Star", UIFactory.Icon("star"), new Color(1f, 0.85f, 0.4f, 1f));
+                star.raycastTarget = false;
+                star.rectTransform.anchorMin = star.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                star.rectTransform.sizeDelta = Vector2.one * Random.Range(22f, 40f);
+                float a = i / 14f * Mathf.PI * 2f + Random.Range(-0.2f, 0.2f);
+                star.gameObject.AddComponent<UISparkle>().velocity = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Random.Range(260f, 420f);
+            }
+            for (float t = 0; t < 1.9f; t += Time.unscaledDeltaTime)
+            {
+                float x = Mathf.Clamp01(t / 0.6f);
+                art.rectTransform.localScale = Vector3.one * Mathf.Lerp(0.92f, 1.04f, Mathf.SmoothStep(0, 1, x));
+                glow.color = new Color(1f, 0.82f, 0.4f, 0.4f * x + 0.08f * Mathf.Sin(t * 6f) * x);
+                float sx = Mathf.Clamp01((t - 0.45f) / 0.25f);
+                stamp.color = new Color(1f, 0.8f, 0.3f, sx);
+                stamp.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.6f, 1f, sx);
+                yield return null;
+            }
+            _revealing = false;
+            Close();
+            after?.Invoke();
         }
 
         static void DrawChips(CaseState s)
@@ -327,9 +485,14 @@ namespace RL.Presentation
             });
             if (selected) { var ring = UIFactory.Panel(card.transform, "Ring", Palette.Gold, "outline"); ring.rectTransform.Place(0, 0, 1, 1); ring.raycastTarget = false; }
             float alpha = open ? 1f : 0.55f;
-            var mat = Palette.Material(sh.Material);
-            var pic = UIFactory.Picture(card.transform, "Shard", Resources.Load<Sprite>("Shards/shard_" + sh.Shape), new Color(mat.r, mat.g, mat.b, alpha));
-            pic.rectTransform.Place(0.2f, 0.5f, 0.8f, 0.97f);
+            var (sprite, tint) = PieceLook(Game.I.ActiveCase, sh);
+            var pic = UIFactory.Picture(card.transform, "Shard", sprite, new Color(tint.r, tint.g, tint.b, alpha));
+            pic.rectTransform.Place(0.12f, 0.5f, 0.88f, 0.97f); pic.preserveAspect = true;
+            if (open)
+            {
+                var drag = card.gameObject.AddComponent<ShardDrag>();
+                drag.shardId = sh.Id; drag.picture = sprite; drag.tint = tint;
+            }
             // the shard's marking, drawn over it (Resources/Shards/mark_<mark>, made by Tools/art/make_shards.py)
             var mark = Resources.Load<Sprite>("Shards/mark_" + sh.Mark);
             if (mark != null && sh.Mark != "plain")
@@ -338,6 +501,24 @@ namespace RL.Presentation
             name.rectTransform.Place(0, 0.27f, 1, 0.5f, 4, 0, 4, 0);
             string sub = placed ? "placed" : flagged ? "flagged" : stored ? "in storage · tap" : sh.Mark;
             UIFactory.Label(card.transform, "Sub", sub, 18, flagged ? Palette.Red : Palette.Muted, UIFactory.Heading, TextAnchor.MiddleCenter).rectTransform.Place(0, 0.04f, 1, 0.3f);
+        }
+
+        /// <summary>What a shard looks like on the bench: the real piece of this artifact with its shape (a
+        /// look-alike looks the same; the clues tell them apart), tinted when its material is different. A shard
+        /// whose shape the artifact does not have keeps the generic broken-shard picture.</summary>
+        static (Sprite, Color) PieceLook(CaseDef c, ShardDef sh)
+        {
+            for (int b = 0; b < c.Benches.Count; b++)
+            {
+                var slot = c.Benches[b].Slots.FirstOrDefault(x => x.Shape == sh.Shape);
+                if (slot == null) continue;
+                var sprite = Resources.Load<Sprite>($"ArtifactPieces/{c.Id}_{b}_{slot.Id}");
+                if (sprite == null) break;
+                var tint = sh.Material == c.Benches[b].Material ? Color.white
+                         : Color.Lerp(Color.white, Palette.Material(sh.Material), 0.75f);
+                return (sprite, tint);
+            }
+            return (Resources.Load<Sprite>("Shards/shard_" + sh.Shape), Palette.Material(sh.Material));
         }
 
         static void DrawDetail(Game g, CaseDef c, BenchDef b)

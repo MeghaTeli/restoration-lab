@@ -21,6 +21,7 @@ namespace RL.Presentation
         void Awake()
         {
             I = this;
+            if (GetComponent<Autopilot>() == null) gameObject.AddComponent<Autopilot>();   // F5: watch the game play itself
             _rb = GetComponent<Rigidbody2D>();
             _rb.gravityScale = 0f;
             _rb.freezeRotation = true;
@@ -30,9 +31,9 @@ namespace RL.Presentation
 
         void Update()
         {
-            _move = InputReader.Move();
-            if (body != null) { body.Velocity = _move; body.Carrying = Game.I.Save.carriedShards > 0 || Game.I.CarryingArtifact; }
-            if (stack != null) stack.Show(Game.I.Save.carriedShards, Game.I.CarryingArtifact ? Game.I.Save.carriedArtifact[0] : null);
+            _move = Autopilot.On ? Autopilot.I.Move : InputReader.Move();
+            if (body != null) { body.Velocity = _move; body.Carrying = Game.I.Carried > 0 || Game.I.CarryingArtifact; }
+            if (stack != null) stack.Show(Game.I.Carried, Game.I.CarryingArtifact ? Game.I.Save.carriedArtifact[0] : null, Game.I.Save.carriedDirty);
 
             Nearest = FindNearest();
             if (InputReader.ActionPressed() && Nearest != null)
@@ -44,7 +45,7 @@ namespace RL.Presentation
             if (_move.sqrMagnitude > 0.01f)
             {
                 _stepTimer -= Time.deltaTime;
-                if (_stepTimer <= 0f) { AudioManager.Play("footstep"); _stepTimer = 0.38f; }
+                if (_stepTimer <= 0f) { AudioManager.Play("footstep"); _stepTimer = 0.42f; }
             }
         }
 

@@ -92,7 +92,7 @@ namespace RL.EditorTools
         {
             var text = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Resources/Halls/hall_egypt.txt").text;
             var h = RL.Core.HallLayout.Parse(text);
-            Debug.Log($"Hall {h.Size}x{h.Size}, {h.Objects.Count} objects: " +
+            Debug.Log($"Hall {h.Width}x{h.Height}, {h.Objects.Count} objects: " +
                       string.Join(", ", h.Objects.GroupBy(o => o.Entry.Role).Select(g => g.Key + " x" + g.Count())));
         }
 

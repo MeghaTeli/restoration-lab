@@ -217,16 +217,62 @@ def mark(name, out):
             d.ellipse([P(x - 24), P(112), P(x + 24), P(138)], outline=ink, width=P(6))
             d.ellipse([P(x - 8), P(117), P(x + 8), P(133)], fill=ink)
             d.line([(P(x - 24), P(104)), (P(x + 24), P(100))], fill=ink, width=P(5))
+    elif name == "laurel":       # Hall II: a laurel wreath branch, two rows of leaves on a curved stem
+        green = (52, 96, 48, 235)
+        stem = [(P(70 + 116 * t), P(150 - 52 * math.sin(math.pi * t * 0.9))) for t in [i / 20 for i in range(21)]]
+        d.line(stem, fill=green, width=P(5))
+        for i in range(1, 21, 3):
+            x, y = stem[i][0] / S, stem[i][1] / S
+            for side in (-1, 1):            # an almond leaf leaning forward along the stem
+                vx, vy = 0.62, side * 0.78
+                nx, ny = -vy, vx
+                pts = []
+                for k in range(13):
+                    t = k / 12
+                    wdt = 8 * math.sin(math.pi * t)
+                    pts.append((x + vx * 24 * t + nx * wdt, y + vy * 24 * t + ny * wdt))
+                for k in range(11, 0, -1):
+                    t = k / 12
+                    wdt = 8 * math.sin(math.pi * t)
+                    pts.append((x + vx * 24 * t - nx * wdt, y + vy * 24 * t - ny * wdt))
+                d.polygon([(P(a), P(b)) for a, b in pts], fill=green)
+    elif name == "letters":      # Hall II: carved Roman capitals, S P Q R, as straight and round strokes
+        w = P(6)
+        x0, y0, y1 = 64, 104, 148
+        # S
+        d.arc([P(x0), P(y0), P(x0 + 24), P(y0 + 24)], 90, 360, fill=ink, width=w)
+        d.arc([P(x0), P(y0 + 20), P(x0 + 24), P(y1)], 270, 180, fill=ink, width=w)
+        # P
+        x = x0 + 34
+        d.line([(P(x), P(y0)), (P(x), P(y1))], fill=ink, width=w)
+        d.arc([P(x - 12), P(y0), P(x + 22), P(y0 + 26)], 270, 90, fill=ink, width=w)
+        # Q
+        x = x0 + 66
+        d.ellipse([P(x), P(y0), P(x + 30), P(y1)], outline=ink, width=w)
+        d.line([(P(x + 18), P(y1 - 12)), (P(x + 34), P(y1 + 4))], fill=ink, width=w)
+        # R
+        x = x0 + 106
+        d.line([(P(x), P(y0)), (P(x), P(y1))], fill=ink, width=w)
+        d.arc([P(x - 12), P(y0), P(x + 22), P(y0 + 26)], 270, 90, fill=ink, width=w)
+        d.line([(P(x + 4), P(y0 + 24)), (P(x + 22), P(y1))], fill=ink, width=w)
+        d.line([(P(x0 - 4), P(y1 + 12)), (P(x0 + 134), P(y1 + 12))], fill=ink, width=P(4))
     im.resize((N, N), Image.LANCZOS).save(os.path.join(out, "Shards", "mark_%s.png" % name))
 
 
-def main(out):
-    for s in SHAPES:
-        shard(s, out)
-    for m in ("plain", "glyph", "lotus", "cartouche", "eyes"):
+MARKS = ("plain", "glyph", "lotus", "cartouche", "eyes", "laurel", "letters")
+
+
+def main(out, only_marks=None):
+    if only_marks is None:
+        for s in SHAPES:
+            shard(s, out)
+    for m in only_marks or MARKS:
         mark(m, out)
-    print("wrote %d shards and 5 marks to %s/Shards" % (len(SHAPES), out))
+    print("wrote %d shards and %d marks to %s/Shards" % (0 if only_marks else len(SHAPES), len(only_marks or MARKS), out))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "Assets/Resources")
+    # --marks laurel,letters  redraws only those marks (leaves the shard pictures untouched)
+    args = [a for a in sys.argv[1:] if not a.startswith("--marks")]
+    only = next((a.split("=", 1)[1].split(",") for a in sys.argv[1:] if a.startswith("--marks=")), None)
+    main(args[0] if args else "Assets/Resources", only)

@@ -1,0 +1,145 @@
+{
+  "id": "R6",
+  "name": "Mosaic of the Seasons",
+  "tier": "Expert",
+  "teaches": "The Roman finale: eleven tesserae panels, two forgeries and three strays.",
+  "hall": 2,
+  "display": "plinth",
+  "benches": [
+    {
+      "name": "Mosaic of the Seasons",
+      "mat": "marble",
+      "style": "SEV-C",
+      "tools": [
+        "iron chisel"
+      ],
+      "slots": [
+        {
+          "id": "1",
+          "shape": "arch",
+          "mark": "laurel"
+        },
+        {
+          "id": "2",
+          "shape": "panel",
+          "mark": "eyes"
+        },
+        {
+          "id": "3",
+          "shape": "panel",
+          "mark": "letters"
+        },
+        {
+          "id": "4",
+          "shape": "panel",
+          "mark": "laurel"
+        },
+        {
+          "id": "5",
+          "shape": "edge",
+          "mark": "plain"
+        },
+        {
+          "id": "6",
+          "shape": "frame",
+          "mark": "plain"
+        }
+      ]
+    }
+  ],
+  "shards": [
+    {
+      "id": "a",
+      "shape": "arch",
+      "mark": "laurel",
+      "mat": "marble",
+      "style": "SEV-C",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "b",
+      "shape": "panel",
+      "mark": "eyes",
+      "mat": "marble",
+      "style": "SEV-C",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "c",
+      "shape": "panel",
+      "mark": "letters",
+      "mat": "marble",
+      "style": "SEV-C",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "d",
+      "shape": "panel",
+      "mark": "laurel",
+      "mat": "marble",
+      "style": "SEV-C",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "e",
+      "shape": "edge",
+      "mark": "plain",
+      "mat": "marble",
+      "style": "SEV-C",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "f",
+      "shape": "frame",
+      "mark": "plain",
+      "mat": "marble",
+      "style": "SEV-C",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "g",
+      "shape": "panel",
+      "mark": "eyes",
+      "mat": "marble",
+      "style": "SEV-C",
+      "tool": "diamond saw"
+    },
+    {
+      "id": "h",
+      "shape": "edge",
+      "mark": "plain",
+      "mat": "marble",
+      "style": "SEV-C",
+      "tool": "rotary drill"
+    },
+    {
+      "id": "i",
+      "shape": "panel",
+      "mark": "letters",
+      "mat": "glass",
+      "style": "SEV-C",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "j",
+      "shape": "panel",
+      "mark": "laurel",
+      "mat": "marble",
+      "style": "AUG-A",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "k",
+      "shape": "arch",
+      "mark": "laurel",
+      "mat": "marble",
+      "style": "FLA-B",
+      "tool": "iron chisel"
+    }
+  ],
+  "hints": [
+    "Five parts have a double: only the tools, materials and styles tell them apart.",
+    "The glass letters and two earlier-style laurel pieces are strays.",
+    "Flag shards g and h: diamond saw and drill marks."
+  ]
+}
