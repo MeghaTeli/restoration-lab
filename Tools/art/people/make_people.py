@@ -124,7 +124,8 @@ def person(pose, f, s):
          ell(-0.01, HEAD_Y - 0.01, -0.18, 0.026, 0.036, 0.016, SK), ell(-0.01, HEAD_Y - 0.01, 0.18, 0.026, 0.036, 0.016, SK)]
     m += hair(s["hair"], s["hair_col"])
     if pose == "carry":
-        m += [arm(-0.165, -78, sleeve, forearm, SK), arm(0.165, -78, sleeve, forearm, SK),
+        # arms forward under the tray (+78: the pack had -78, which pointed them backwards, away from the tray)
+        m += [arm(-0.165, 78, sleeve, forearm, SK), arm(0.165, 78, sleeve, forearm, SK),
               box(0.12, 0.38, 0.4, 0.425, -0.17, 0.17, C("7A5236"))]
     else:
         m += [arm(-0.165, -32 * k, sleeve, forearm, SK), arm(0.165, s.get("right_arm", 32 * k), sleeve, forearm, SK)]
