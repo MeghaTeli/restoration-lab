@@ -103,6 +103,7 @@ namespace RL.EditorTools
         {
             if (!File.Exists(ScenePath)) { EditorUtility.DisplayDialog("Restoration Lab", "Build the game scene first (menu step 2).", "OK"); return; }
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
+            AtlasBuilder.Build();   // pack sprites first (Day 18), so the build ships the atlases
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath }, locationPathName = path, target = target, options = BuildOptions.None
