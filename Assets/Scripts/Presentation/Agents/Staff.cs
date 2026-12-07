@@ -33,10 +33,13 @@ namespace RL.Presentation
             var crate = Station.All.OfType<CrateStation>().FirstOrDefault();
             var bench = Station.All.OfType<BenchStation>().FirstOrDefault(b => b.benchIndex == 0);
             if (crate == null || bench == null) yield break;
-            if (walker.GoTo(crate.StandCell(walker.Cell))) while (!walker.Idle) yield return null;
+            // No route (should not happen: StaffPathTests checks the layout): wait and try again, never teleport.
+            if (!walker.GoTo(crate.StandCell(walker.Cell))) { yield return new WaitForSeconds(2f); yield break; }
+            while (!walker.Idle) yield return null;
             yield return new WaitForSeconds(1f);
             stack.Show(2, null);
-            if (walker.GoTo(bench.StandCell(walker.Cell))) while (!walker.Idle) yield return null;
+            if (!walker.GoTo(bench.StandCell(walker.Cell))) { stack.Show(0, null); yield return new WaitForSeconds(2f); yield break; }
+            while (!walker.Idle) yield return null;
             g.DiggerDelivers(); g.DiggerDelivers();
             stack.Show(0, null);
             yield return new WaitForSeconds(Balance.DiggerSecondsPerShard);
@@ -50,10 +53,12 @@ namespace RL.Presentation
             var bench = Station.All.OfType<BenchStation>().FirstOrDefault(b => b.benchIndex == 0);
             var target = TargetFor(id);
             if (bench == null || target == null) yield break;
-            if (walker.GoTo(bench.StandCell(walker.Cell))) while (!walker.Idle) yield return null;
+            if (!walker.GoTo(bench.StandCell(walker.Cell))) { yield return new WaitForSeconds(2f); yield break; }
+            while (!walker.Idle) yield return null;
             if (!g.Save.waiting.Contains(id)) yield break;       // the player took it meanwhile
             stack.Show(0, id);
-            if (walker.GoTo(target.StandCell(walker.Cell))) while (!walker.Idle) yield return null;
+            if (!walker.GoTo(target.StandCell(walker.Cell))) { stack.Show(0, null); yield return new WaitForSeconds(2f); yield break; }
+            while (!walker.Idle) yield return null;
             stack.Show(0, null);
             if (g.Save.waiting.Contains(id)) g.DisplayArtifact(id, target.Top, fromCourier: true);
         }
