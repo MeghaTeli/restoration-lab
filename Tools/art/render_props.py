@@ -267,6 +267,9 @@ def main(argv):
         return
     spec, root, out = argv[0], argv[1], argv[2]
     only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
+    if "--px-scale" in argv:                      # e.g. 4: a sharper render for close-up UI (artifact pieces)
+        global PX
+        PX *= float(argv[argv.index("--px-scale") + 1])
     os.makedirs(out, exist_ok=True)
     for line in open(spec, encoding="utf-8"):
         line = line.split("#")[0].strip()

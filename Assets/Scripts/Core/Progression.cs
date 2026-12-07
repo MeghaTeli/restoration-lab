@@ -8,20 +8,50 @@ namespace RL.Core
 {
     public static class Progression
     {
-        /// <summary>First case in catalog order that is not done. Null when the hall is complete.</summary>
-        public static string NextCase(IList<string> catalog, SaveData s) =>
-            catalog.FirstOrDefault(id => !(s.cases.TryGetValue(id, out var r) && r.done));
+        /// <summary>First case in catalog order that is not done and whose hall is open. Null when there is nothing
+        /// to restore right now (every open hall is finished). Without the case definitions, halls are ignored.</summary>
+        public static string NextCase(IList<string> catalog, SaveData s, IDictionary<string, CaseDef> cases = null) =>
+            catalog.FirstOrDefault(id => !(s.cases.TryGetValue(id, out var r) && r.done)
+                                         && (cases == null || !cases.TryGetValue(id, out var c) || HallOpen(c.Hall, s, cases)));
+
+        /// <summary>Hall I is always open. Every later hall opens once every artifact of the halls before it is on
+        /// display (Hall II's rope gate drops when Hall I is fully restored).</summary>
+        public static bool HallOpen(int hall, SaveData s, IDictionary<string, CaseDef> cases) =>
+            hall <= 1 || cases.Values.Where(c => c.Hall < hall).All(c => s.displayed.Contains(c.Id));
+
+        /// <summary>Every artifact of this hall is on display.</summary>
+        public static bool HallComplete(int hall, SaveData s, IDictionary<string, CaseDef> cases) =>
+            cases.Values.Where(c => c.Hall == hall).All(c => s.displayed.Contains(c.Id));
+
+        /// <summary>The newest open hall: the one the player is working on.</summary>
+        public static int CurrentHall(SaveData s, IDictionary<string, CaseDef> cases)
+        {
+            int last = cases.Count == 0 ? 1 : cases.Values.Max(c => c.Hall);
+            int h = 1;
+            while (h < last && HallOpen(h + 1, s, cases)) h++;
+            return h;
+        }
+
+        /// <summary>Cases of one hall that are finished, and how many the hall has (the HUD's hall card).</summary>
+        public static (int done, int total) HallCount(int hall, SaveData s, IDictionary<string, CaseDef> cases)
+        {
+            var ids = cases.Values.Where(c => c.Hall == hall).Select(c => c.Id).ToList();
+            return (ids.Count(id => s.cases.TryGetValue(id, out var r) && r.done), ids.Count);
+        }
 
         /// <summary>A finished case becomes one artifact with the case id. The twin jars (E2) are displayed
         /// together on one pedestal, so Hall I needs exactly 6 pedestals (LDD section 2).</summary>
         public static string ArtifactId(CaseDef c) => c.Id;
 
         /// <summary>Pedestal artifacts in the order they were displayed; pedestal i shows entry i.</summary>
-        public static List<string> PedestalOrder(SaveData s, IDictionary<string, CaseDef> cases) =>
-            s.displayed.Where(id => cases.TryGetValue(id, out var c) && c.Display == "pedestal").ToList();
+        public static List<string> PedestalOrder(SaveData s, IDictionary<string, CaseDef> cases) => DisplayOrder(s, cases, "pedestal");
 
-        public static List<string> CabinetOrder(SaveData s, IDictionary<string, CaseDef> cases) =>
-            s.displayed.Where(id => cases.TryGetValue(id, out var c) && c.Display == "cabinet").ToList();
+        public static List<string> CabinetOrder(SaveData s, IDictionary<string, CaseDef> cases) => DisplayOrder(s, cases, "cabinet");
+
+        /// <summary>Artifacts shown on one kind of display ("pedestal", "cabinet" in Hall I; "plinth", "showcase" in
+        /// Hall II), in the order they were displayed: display i of that kind shows entry i.</summary>
+        public static List<string> DisplayOrder(SaveData s, IDictionary<string, CaseDef> cases, string display) =>
+            s.displayed.Where(id => cases.TryGetValue(id, out var c) && c.Display == display).ToList();
 
         /// <summary>The case needs Bench 2 (twin jars) and the player has not bought it yet.</summary>
         public static bool NeedsBench2(CaseDef c, SaveData s) => c.IsTwin && !s.Has("bench2") && !s.settings.reviewerUnlock;

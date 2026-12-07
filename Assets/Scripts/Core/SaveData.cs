@@ -51,12 +51,14 @@ namespace RL.Core
         public List<string> displayed = new List<string>();        // case ids on display, in the order they were placed
         public List<string> waiting = new List<string>();          // finished artifacts still on the bench
         public List<string> carriedArtifact = new List<string>();  // 0 or 1 entry
-        public int carriedShards;
+        public int carriedShards;                                    // clean shards: the bench takes these
+        public int carriedDirty;                                     // dug up in the yard, not washed yet (Hall II)
         public int ticketsWaiting;
         public List<string> unlocks = new List<string>();
         public List<string> journal = new List<string>();          // clue names already explained
         public int curatorIndex;
-        public bool tutorialDone;
+        public bool tutorialDone;                                    // Hall I's first-case guide is finished
+        public List<int> toured = new List<int>();                   // later halls whose first-case guide is finished
         public double playSeconds;                                   // time played on this save (economy run log)
         public SettingsSave settings = new SettingsSave();
 
@@ -92,6 +94,7 @@ namespace RL.Core
             s.carriedArtifact ??= new List<string>();
             s.unlocks ??= new List<string>();
             s.journal ??= new List<string>();
+            s.toured ??= new List<int>();
             s.settings ??= new SettingsSave();
             s.version = SaveData.CurrentVersion;
         }

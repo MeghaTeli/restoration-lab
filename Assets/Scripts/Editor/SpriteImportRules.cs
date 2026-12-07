@@ -18,13 +18,15 @@ namespace RL.EditorTools
         {
             var p = assetPath.Replace('\\', '/');
             bool world = p.StartsWith("Assets/Art/Kenney/") || p.StartsWith("Assets/Art/Sprites/") || p.StartsWith("Assets/Resources/Artifacts/");
-            bool ui = p.StartsWith("Assets/Resources/UI/");
+            bool ui = p.StartsWith("Assets/Resources/UI/") || p.StartsWith("Assets/Resources/ArtifactPieces/");   // pieces: drawn in the case sheet
             // Shards and the station floor markers: world scale (256 px per unit) but pivot in the centre.
             bool shards = p.StartsWith("Assets/Resources/Shards/") || p.StartsWith("Assets/Art/Markers/");
             if (!world && !ui && !shards) return;
 
             var ti = (TextureImporter)assetImporter;
             ti.textureType = TextureImporterType.Sprite;
+            // pieces are clicked by their exact outline (Image.alphaHitTestMinimumThreshold needs the pixels)
+            ti.isReadable = p.StartsWith("Assets/Resources/ArtifactPieces/");
             ti.spriteImportMode = SpriteImportMode.Single;
             ti.alphaIsTransparency = true;
             if (world || shards)

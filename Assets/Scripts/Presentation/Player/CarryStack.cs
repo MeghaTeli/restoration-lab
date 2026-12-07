@@ -43,8 +43,11 @@ namespace RL.Presentation
             return sr;
         }
 
-        /// <summary>Show n shards, or the artifact with this case id (null = none).</summary>
-        public void Show(int shards, string artifactId)
+        static readonly Color Mud = new Color(0.62f, 0.45f, 0.3f);
+
+        /// <summary>Show n shards (the first `dirty` of them muddy, fresh from the dig), or the artifact with this
+        /// case id (null = none).</summary>
+        public void Show(int shards, string artifactId, int dirty = 0)
         {
             while (_chips.Count < shards)
             {
@@ -57,7 +60,7 @@ namespace RL.Presentation
             for (int i = 0; i < _chips.Count; i++)
             {
                 _chips[i].enabled = i < shards;
-                _chips[i].color = i % 2 == 0 ? Color.white : new Color(0.93f, 0.9f, 0.84f);
+                _chips[i].color = i < dirty ? Mud : i % 2 == 0 ? Color.white : new Color(0.93f, 0.9f, 0.84f);
             }
             _artifact.enabled = _hasArtifact;
             if (_hasArtifact) _artifact.sprite = ArtifactArt.Get(artifactId);

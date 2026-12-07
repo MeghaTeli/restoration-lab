@@ -30,14 +30,25 @@ namespace RL.Presentation
         {
             var g = Game.I;
             if (g.ActiveCase == null || g.ShardsDelivered >= g.ShardsRequired) yield break;
-            var crate = Station.All.OfType<CrateStation>().FirstOrDefault();
-            var bench = Station.All.OfType<BenchStation>().FirstOrDefault(b => b.benchIndex == 0);
-            if (crate == null || bench == null) yield break;
+            int hall = g.ActiveCase.Hall;                  // dig for the hall the case belongs to
+            bool dug = Excavation.Dug(hall);               // Roman shards: a pit in the yard, then the wash basin
+            Station source = dug ? (Station)Station.In<DigStation>(hall) : Station.In<CrateStation>(hall);
+            var basin = dug ? Station.In<BasinStation>(hall) : null;
+            var bench = Station.In<BenchStation>(hall, b => b.benchIndex == 0);
+            if (source == null || bench == null || (dug && basin == null)) yield break;
             // No route (should not happen: StaffPathTests checks the layout): wait and try again, never teleport.
-            if (!walker.GoTo(crate.StandCell(walker.Cell))) { yield return new WaitForSeconds(2f); yield break; }
+            if (!walker.GoTo(source.StandCell(walker.Cell))) { yield return new WaitForSeconds(2f); yield break; }
             while (!walker.Idle) yield return null;
-            yield return new WaitForSeconds(1f);
-            stack.Show(2, null);
+            yield return new WaitForSeconds(dug ? 2.5f : 1f);
+            stack.Show(2, null, dug ? 2 : 0);
+            if (dug)
+            {
+                if (!walker.GoTo(basin.StandCell(walker.Cell))) { stack.Show(0, null); yield return new WaitForSeconds(2f); yield break; }
+                while (!walker.Idle) yield return null;
+                AudioManager.Play("splash");
+                yield return new WaitForSeconds(1f);
+                stack.Show(2, null);
+            }
             if (!walker.GoTo(bench.StandCell(walker.Cell))) { stack.Show(0, null); yield return new WaitForSeconds(2f); yield break; }
             while (!walker.Idle) yield return null;
             g.DiggerDelivers(); g.DiggerDelivers();
@@ -50,7 +61,7 @@ namespace RL.Presentation
             var g = Game.I;
             if (g.Save.waiting.Count == 0) yield break;
             string id = g.Save.waiting[0];
-            var bench = Station.All.OfType<BenchStation>().FirstOrDefault(b => b.benchIndex == 0);
+            var bench = Station.In<BenchStation>(g.HallOf(id), b => b.benchIndex == 0);
             var target = TargetFor(id);
             if (bench == null || target == null) yield break;
             if (!walker.GoTo(bench.StandCell(walker.Cell))) { yield return new WaitForSeconds(2f); yield break; }
@@ -63,13 +74,6 @@ namespace RL.Presentation
             if (g.Save.waiting.Contains(id)) g.DisplayArtifact(id, target.Top, fromCourier: true);
         }
 
-        static PedestalStation TargetFor(string id)
-        {
-            var c = Game.I.Cases[id];
-            var all = Station.All.OfType<PedestalStation>();
-            if (c.Display == "cabinet") return all.FirstOrDefault(p => p.cabinet);
-            int next = Game.I.PedestalsFilled;
-            return all.FirstOrDefault(p => !p.cabinet && p.index == next);
-        }
+        static PedestalStation TargetFor(string id) => Station.All.OfType<PedestalStation>().FirstOrDefault(p => p.Accepts(id));
     }
 }

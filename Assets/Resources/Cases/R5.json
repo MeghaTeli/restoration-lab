@@ -1,0 +1,103 @@
+{
+  "id": "R5",
+  "name": "Oil Lamp of Fortis",
+  "tier": "Mastery",
+  "teaches": "A moulded clay lamp with its maker's stamp; a bronze base in the crate.",
+  "hall": 2,
+  "display": "showcase",
+  "benches": [
+    {
+      "name": "Oil Lamp of Fortis",
+      "mat": "terracotta",
+      "style": "SEV-C",
+      "tools": [
+        "clay mould"
+      ],
+      "slots": [
+        {
+          "id": "1",
+          "shape": "lid",
+          "mark": "laurel"
+        },
+        {
+          "id": "2",
+          "shape": "handle",
+          "mark": "plain"
+        },
+        {
+          "id": "3",
+          "shape": "well",
+          "mark": "plain"
+        },
+        {
+          "id": "4",
+          "shape": "base",
+          "mark": "letters"
+        }
+      ]
+    }
+  ],
+  "shards": [
+    {
+      "id": "a",
+      "shape": "lid",
+      "mark": "laurel",
+      "mat": "terracotta",
+      "style": "SEV-C",
+      "tool": "clay mould"
+    },
+    {
+      "id": "b",
+      "shape": "handle",
+      "mark": "plain",
+      "mat": "terracotta",
+      "style": "SEV-C",
+      "tool": "clay mould"
+    },
+    {
+      "id": "c",
+      "shape": "well",
+      "mark": "plain",
+      "mat": "terracotta",
+      "style": "SEV-C",
+      "tool": "clay mould"
+    },
+    {
+      "id": "d",
+      "shape": "base",
+      "mark": "letters",
+      "mat": "terracotta",
+      "style": "SEV-C",
+      "tool": "clay mould"
+    },
+    {
+      "id": "e",
+      "shape": "lid",
+      "mark": "laurel",
+      "mat": "terracotta",
+      "style": "SEV-C",
+      "tool": "rotary drill"
+    },
+    {
+      "id": "f",
+      "shape": "handle",
+      "mark": "plain",
+      "mat": "terracotta",
+      "style": "FLA-B",
+      "tool": "clay mould"
+    },
+    {
+      "id": "g",
+      "shape": "base",
+      "mark": "letters",
+      "mat": "bronze",
+      "style": "SEV-C",
+      "tool": "casting file"
+    }
+  ],
+  "hints": [
+    "Every part but the well has a double.",
+    "The bronze base belongs to a statuette, and one handle is Flavian.",
+    "Flag shard e: the lid was drilled by a machine."
+  ]
+}
