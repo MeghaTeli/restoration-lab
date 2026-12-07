@@ -239,3 +239,6 @@ The hall stays exactly as the v3 pack left it; only the interface changed.
 ## Artifacts (guide Days 16-17)
 - One artifact per case in `Assets/Resources/Artifacts/<id>.png`: Offering Bowl, Scribe's Palette, Heart Scarab, Votive Stela, Canopic Jar of Neferhotep, Cosmetic Jar, Ka Statue of Meryt, Twin Jars of Imsety and Hapy. Built from simple shapes in `Tools/art/artifacts_spec.txt`; `render_props.py` gained `lathe=` (turned jars and bowls), `ring=` (painted bands) and `ball=` (heads, scarab back). Preview: `docs/previews/artifacts.png`.
 - They show on the carry tray, the pedestals (scale 0.9), the cabinet's middle shelf (scale 0.6) and the Case restored card. Pedestal and shelf now put the artifact's foot on the surface instead of 0.25 units above it.
+
+## Sprite atlases (guide Day 18)
+- `Restoration Lab > 3. Build Sprite Atlases` (`AtlasBuilder.cs`, also run by Build Windows) switches the project to Sprite Atlas V2 and writes three atlases in `Assets/Art/Atlases/`: World (only the Kenney, prop and desert sprites the scene uses, not whole packs), Characters (every frame of the cast) and UI_Shards (the Resources folders loaded at run time). Tight packing, no rotation, no compression, 4 px padding. Goal: under 150 batches in a full hall.
