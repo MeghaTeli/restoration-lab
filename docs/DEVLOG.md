@@ -239,3 +239,7 @@ The hall stays exactly as the v3 pack left it; only the interface changed.
 ## Artifacts (guide Days 16-17)
 - One artifact per case in `Assets/Resources/Artifacts/<id>.png`: Offering Bowl, Scribe's Palette, Heart Scarab, Votive Stela, Canopic Jar of Neferhotep, Cosmetic Jar, Ka Statue of Meryt, Twin Jars of Imsety and Hapy. Built from simple shapes in `Tools/art/artifacts_spec.txt`; `render_props.py` gained `lathe=` (turned jars and bowls), `ring=` (painted bands) and `ball=` (heads, scarab back). Preview: `docs/previews/artifacts.png`.
 - They show on the carry tray, the pedestals (scale 0.9), the cabinet's middle shelf (scale 0.6) and the Case restored card. Pedestal and shelf now put the artifact's foot on the surface instead of 0.25 units above it.
+
+## Shard art pass (guide Day 14)
+- `Tools/art/make_shards.py` redraws the 24 shards as pieces of their part (a rim keeps its curved lip, a handle its loop, a crown its points, a face its eyes), broken out by a jagged fracture, with a darker broken edge, light from the top left and a crack. Still greyscale, tinted by material. `make_art.py` calls it and no longer overwrites the human cast.
+- Marks are bolder, centred and dark blue, and the case sheet now draws them over the shard picture. Preview: `docs/previews/shards.png`.
