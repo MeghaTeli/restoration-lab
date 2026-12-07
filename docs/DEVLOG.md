@@ -243,3 +243,7 @@ The hall stays exactly as the v3 pack left it; only the interface changed.
 ## Shard art pass (guide Day 14)
 - `Tools/art/make_shards.py` redraws the 24 shards as pieces of their part (a rim keeps its curved lip, a handle its loop, a crown its points, a face its eyes), broken out by a jagged fracture, with a darker broken edge, light from the top left and a crack. Still greyscale, tinted by material. `make_art.py` calls it and no longer overwrites the human cast.
 - Marks are bolder, centred and dark blue, and the case sheet now draws them over the shard picture. Preview: `docs/previews/shards.png`.
+
+## Sprite atlases (guide Day 18)
+- `Restoration Lab > 3. Build Sprite Atlases` (`AtlasBuilder.cs`, also run by Build Windows) switches the project to Sprite Atlas V2 and writes three atlases in `Assets/Art/Atlases/`: World (only the Kenney, prop and desert sprites the scene uses, not whole packs), Characters (every frame of the cast) and UI_Shards (the Resources folders loaded at run time). Tight packing, no rotation, no compression, 4 px padding. Goal: under 150 batches in a full hall.
+- Carry pose fix: the cast pack rotated both arms -78 degrees, which points them backwards, away from the tray (hands hidden behind the body from the back, one arm sticking out in front view). `Tools/art/people/make_people.py` now uses +78, and the carry frames of all nine characters were re-rendered (other frames unchanged). The tray itself did not move, so CarryStack's offsets still fit.
