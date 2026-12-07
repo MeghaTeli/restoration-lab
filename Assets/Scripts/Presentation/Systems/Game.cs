@@ -52,6 +52,8 @@ namespace RL.Presentation
             long offline = Balance.OfflineCoins(Save.rating, DisplayedCount, away);
             if (offline > 0 && away > 60) { Save.coins += offline; OfflineCoinsOnStart = offline; }
             EnsureActiveCase();
+            CheckCurator();                    // older saves: pay or retire a request that is already settled
+            EconomyLog.Begin(this, fresh: Save.playSeconds <= 0);
         }
 
         void LoadContent()
@@ -78,6 +80,8 @@ namespace RL.Presentation
             }
             _saveTimer += Time.unscaledDeltaTime;
             if (_saveTimer > 30f) { _saveTimer = 0f; Persist(); }
+            Save.playSeconds += Time.unscaledDeltaTime;
+            EconomyLog.Tick(this);
         }
 
         void OnApplicationPause(bool paused) { if (paused) Persist(); }
@@ -223,6 +227,7 @@ namespace RL.Presentation
             Save.waiting.Add(Progression.ArtifactId(ActiveCase));
             AudioManager.Play("fanfare");
             Say($"{ActiveCase.Name} restored: {new string('*', q)} ({q}/3). Carry it to the hall.");
+            EconomyLog.Note(this, $"{ActiveCase.Id} finished, {q} stars");
             CaseRestored?.Invoke(ActiveCase, q, ActiveState);
             Save.active = null;
             EnsureActiveCase();
@@ -234,7 +239,7 @@ namespace RL.Presentation
             string key = clue.ToString();
             if (Save.journal.Contains(key)) return;
             Save.journal.Add(key);
-            Say("New Journal entry: " + key + ".");
+            Say("New Journal entry: " + key.ToLowerInvariant() + ". Open the Journal to read it.");
         }
 
         // ------------------------------------------------------------------ artifacts
@@ -294,6 +299,7 @@ namespace RL.Presentation
             Save.unlocks.Add(u.Id);
             AudioManager.Play("unlock");
             Say(u.Name + ": " + u.Effect + ".");
+            EconomyLog.Note(this, $"bought {u.Name} ({u.Cost})");
             Changed?.Invoke();
             Persist();
             return true;
@@ -301,14 +307,15 @@ namespace RL.Presentation
 
         void CheckCurator()
         {
-            var req = Curator.Current(Requests, Save);
-            if (req == null) return;
-            if (Curator.Progress(req, Save, Cases) < req.count) return;
-            Save.coins += req.coins;
-            Save.rating = Balance.ClampRating(Save.rating + req.rating);
-            Save.curatorIndex++;
+            var paid = Curator.Claim(Requests, Save, Cases);
+            if (paid.Count == 0) return;
             AudioManager.Play("fanfare");
-            Say($"Curator request complete: +{req.coins} coins, rating +{req.rating:0.0}.");
+            foreach (var req in paid)
+            {
+                Say($"Curator request complete: +{req.coins} coins, rating +{req.rating:0.0}.");
+                EconomyLog.Note(this, $"curator request paid: {req.text} (+{req.coins})");
+            }
+            Persist();
         }
 
         // ------------------------------------------------------------------ misc
@@ -320,6 +327,7 @@ namespace RL.Presentation
             SaveSystem.Delete();
             Save = SaveCodec.Fresh();
             EnsureActiveCase();
+            EconomyLog.Begin(this, fresh: true);
             Changed?.Invoke();
         }
 
