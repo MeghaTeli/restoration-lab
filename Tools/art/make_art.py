@@ -295,17 +295,21 @@ def main(out):
     for k, fn in ICONS.items():
         icon(k, fn, out)
     ui_shapes(out)
-    for s in SHAPES:
-        shard(s, out)
-    for m in ("plain", "glyph", "lotus", "cartouche", "eyes"):
-        mark(m, out)
+    # shards and marks: the Day 14 art in make_shards.py replaces the plain polygons below (kept for reference)
+    # (loaded by path: python -I does not put this folder on sys.path)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("make_shards", os.path.join(os.path.dirname(os.path.abspath(__file__)), "make_shards.py"))
+    ms = importlib.util.module_from_spec(spec); spec.loader.exec_module(ms)
+    ms.main(out)
     for t in ("bronze_chisel", "copper_chisel", "iron_point", "rotary_drill", "diamond_saw"):
         tool(t, out)
     for L in "ABC":
         style_icon(L, out)
     chip(out)
     placeholder_artifact(out)
-    robot(os.path.join(os.path.dirname(os.path.abspath(out)), "Art", "Sprites", "Characters"))
+    chars = os.path.join(os.path.dirname(os.path.abspath(out)), "Art", "Sprites", "Characters")
+    if not os.path.isdir(os.path.join(chars, "maya")):   # the human cast pack replaced the robot: never overwrite it
+        robot(chars)
     print("done:", out)
 
 
