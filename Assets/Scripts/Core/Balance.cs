@@ -19,7 +19,7 @@ namespace RL.Core
 
     public static class Balance
     {
-        public const int StartCoins = 1000;
+        public const int StartCoins = 300;           // Day 20 run: 1,000 bought the Digger before T1; it should come around T3
         public const float StartRating = 3.0f;
         public const float MaxRating = 5.0f;
         public const float MistakePenalty = 0.05f;
@@ -34,14 +34,17 @@ namespace RL.Core
         public const float PlayerSpeed = 1.7f;       // world units per second (about 3 tiles/s along a grid axis)
         public const float DiggerSecondsPerShard = 4f;
 
+        // Day 20 timed run: the first curator request (+2,000 after T3) made everything affordable at M1. Courier
+        // (meant for after M2) and the large satchel (meant for late) now cost more than M1 can pay; the M2 payouts
+        // (forgery bounty, +1,500 and +2,500 from the curator) reach them.
         public static readonly IReadOnlyList<UnlockDef> Unlocks = new List<UnlockDef>
         {
             new UnlockDef("digger",    "Hire a Digger",     800,  "Brings shards from the dig site to the bench for you"),
             new UnlockDef("satchel8",  "Bigger satchel",    900,  "Carry 8 shards"),
             new UnlockDef("magnifier", "Magnifier desk",    1200, "Tool marks show on the shard itself, not only in the table"),
             new UnlockDef("bench2",    "Bench 2",           1500, "A second bench; needed for the twin jars"),
-            new UnlockDef("courier",   "Hire a Courier",    1500, "Carries finished artifacts to their pedestal"),
-            new UnlockDef("satchel10", "Large satchel",     2400, "Carry 10 shards", "satchel8"),
+            new UnlockDef("courier",   "Hire a Courier",    2500, "Carries finished artifacts to their pedestal"),
+            new UnlockDef("satchel10", "Large satchel",     3000, "Carry 10 shards", "satchel8"),
         }.AsReadOnly();
 
         public static UnlockDef Unlock(string id) => Unlocks.FirstOrDefault(u => u.Id == id);

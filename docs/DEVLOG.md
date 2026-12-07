@@ -251,3 +251,16 @@ The hall stays exactly as the v3 pack left it; only the interface changed.
 ## Staff and visitors (guide Day 19)
 - `StaffPathTests`: on the real Hall I layout the Digger, the Courier, visitors and the player can reach every station they use, with Bench 2 locked and bought; spawns are on free cells (60 tests).
 - Staff never teleport: if a route ever fails, they wait 2 s and plan again instead of delivering in place.
+
+## Economy, curator, Journal (guide Day 20)
+- Curator payout moved into Core (`Curator.Claim`): it pays every request that is complete, in order, once each, and saves straight away. Before, a request that was already complete when the previous one paid out waited for the next action. `CuratorTests` replays Hall I: the three requests pay after T3, M2 and M2, each once, and the card then disappears (62 tests).
+- Timed fresh run: `EconomyLog` writes `economy_run.txt` in the save folder with the play time, case and coins each time an upgrade first becomes affordable, a case finishes, something is bought or the curator pays. Reset progress starts a new file; reviewer mode is not logged. Settings has "Open economy run log" in the Editor and dev builds only.
+- Journal toast now reads "New Journal entry: material. Open the Journal to read it."
+- A case can be finished without flagging its forgery, so "Catch 2 forgeries" could stay at 0/2 forever on a finished hall. Once every case is done and every artifact is on display, any request left is retired unpaid and the card goes away. Checked on load too (64 tests).
+
+## UI polish for Windows screens (guide Day 21, adapted from phones)
+- The guide's phone sweep (notches, safe areas, portrait) does not apply: the game is Windows landscape. Instead the UI must fit desktops and laptops from 1366x768 to ultrawide.
+- Canvas scaler: Expand instead of match 0.5. The full 1920x1080 layout always fits; 16:10 and 3:2 laptops get extra height and ultrawide gets extra width, instead of the layout being squeezed sideways (the old visitors-pill overlap on 16:10) or shrunk in height on 21:9.
+- No text below 20 at the reference size (about 14 px on a 1366x768 laptop): the curator tag, bench caption, case-file labels and restored-card tile labels went from 18-19 to 20-21.
+- `Restoration Lab > 4. Add Windows Screen Sizes` adds eight "RL ..." sizes to the Game view dropdown for the sweep. Checklist: `docs/QA_Day21.md`.
+- Day 20 timed run result: with 1,000 start coins the Digger and Satchel 8 were affordable before T1, and the +2,000 curator payout after T3 made Magnifier, Bench 2, Courier and Satchel 10 all affordable at M1. Tuned in `Balance.cs` only: start coins 1,000 → 300 (Digger now needs T1–T3 tickets and the T3 forgery bounty), Courier 1,500 → 2,500 and Large satchel 2,400 → 3,000 (both need the M2 payouts). The run log now also records what the start coins buy at 0:00.

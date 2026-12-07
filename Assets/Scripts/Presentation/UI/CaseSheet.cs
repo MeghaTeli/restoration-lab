@@ -226,7 +226,7 @@ namespace RL.Presentation
         {
             var card = UIFactory.Panel(_facts, label, Color.white);
             card.gameObject.AddComponent<LayoutElement>().preferredHeight = 96;
-            UIFactory.Label(card.transform, "Label", label, 19, Palette.Muted, UIFactory.Heading).rectTransform.Place(0, 0.52f, 1, 1, 18, 0, 12, 10);
+            UIFactory.Label(card.transform, "Label", label, 21, Palette.Muted, UIFactory.Heading).rectTransform.Place(0, 0.52f, 1, 1, 18, 0, 12, 10);
             var v = UIFactory.Label(card.transform, "Value", value, 27, Palette.Ink, UIFactory.Heading);
             v.rectTransform.Place(0, 0, 1, 0.56f, 18, 10, 12, 0);
         }

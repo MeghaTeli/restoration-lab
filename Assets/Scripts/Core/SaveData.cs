@@ -57,6 +57,7 @@ namespace RL.Core
         public List<string> journal = new List<string>();          // clue names already explained
         public int curatorIndex;
         public bool tutorialDone;
+        public double playSeconds;                                   // time played on this save (economy run log)
         public SettingsSave settings = new SettingsSave();
 
         public bool Has(string unlock) => unlocks.Contains(unlock);
