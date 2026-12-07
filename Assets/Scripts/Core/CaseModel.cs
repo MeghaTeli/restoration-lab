@@ -40,14 +40,17 @@ namespace RL.Core
     public sealed class CaseDef
     {
         public readonly string Id, Name, Tier, Teaches, Display;
+        /// <summary>Which hall the artifact belongs to: 1 = Hall I (Egypt), 2 = Hall II (Rome). Its shards come
+        /// from that hall's crates, it is restored at that hall's bench and displayed there.</summary>
+        public readonly int Hall;
         public readonly IReadOnlyList<BenchDef> Benches;
         public readonly IReadOnlyList<ShardDef> Shards;
         public readonly IReadOnlyList<string> Hints;
 
         public CaseDef(string id, string name, string tier, string teaches, string display,
-                       IEnumerable<BenchDef> benches, IEnumerable<ShardDef> shards, IEnumerable<string> hints)
+                       IEnumerable<BenchDef> benches, IEnumerable<ShardDef> shards, IEnumerable<string> hints, int hall = 1)
         {
-            Id = id; Name = name; Tier = tier; Teaches = teaches; Display = display;
+            Id = id; Name = name; Tier = tier; Teaches = teaches; Display = display; Hall = hall < 1 ? 1 : hall;
             Benches = benches.ToList().AsReadOnly();
             Shards = shards.ToList().AsReadOnly();
             Hints = hints.ToList().AsReadOnly();

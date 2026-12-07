@@ -18,10 +18,12 @@ import argparse, json, os, sys
 
 MODERN = {"rotary drill", "diamond saw"}
 VOCAB = {
-    "mat": {"alabaster", "limestone", "faience", "granite"},
-    "style": {"NK-B", "MK-A", "LP-C"},
-    "tool": {"bronze chisel", "copper chisel", "iron point", "rotary drill", "diamond saw"},
-    "mark": {"plain", "glyph", "lotus", "cartouche", "eyes"},
+    # Hall I (Egypt) and Hall II (Rome)
+    "mat": {"alabaster", "limestone", "faience", "granite", "marble", "bronze", "terracotta", "glass"},
+    "style": {"NK-B", "MK-A", "LP-C", "AUG-A", "FLA-B", "SEV-C"},
+    "tool": {"bronze chisel", "copper chisel", "iron point", "iron chisel", "casting file", "potter's wheel",
+             "blowpipe", "clay mould", "rotary drill", "diamond saw"},
+    "mark": {"plain", "glyph", "lotus", "cartouche", "eyes", "laurel", "letters"},
 }
 TIER_TARGETS = {  # GDD section 8
     "Tutorial": dict(max_shards=5, max_slots=4, max_look=1, max_contested=1),

@@ -6,16 +6,31 @@ preview_hall.py). Same output every run (fixed seed), so re-running it does not 
 
 Sprites are Art:<name> from Assets/Art/Sprites/Rendered (Tools/art/outdoor_spec.txt).
 Rules:
-- sand everywhere outside the 14 x 14 hall, a margin of MARGIN cells on each side, a little lower than the hall floor
+- sand everywhere outside the museum (Hall I, columns 0-13; the corridor, columns 14-15 rows 10-11; Hall II,
+  columns 16-29; all rows 0-13; the excavation yard in front of Hall II, columns 18-27 rows 14-18), a margin of MARGIN cells on each side, a little lower than the hall floor
+- nothing but sand in the gap between the two halls
 - a paved path out of the entrance (columns 1-2, in front of the hall), lined with palms
 - four oasis patches (grass, palms, bushes)
 - scattered desert plants and rocks; only low ones close to the two open front edges, so nothing hides the hall
 """
 import math, random, sys
 
-N, MARGIN = 14, 14
+N, MARGIN = 14, 14               # rows 0-13; Hall I columns 0-13
+WIDTH = 30                      # Hall II ends at column 29
+GAP = (14, 15)                  # the columns between the halls
+CORRIDOR_ROWS = (10, 11)
 PATH_COLS = (1, 2)              # the red carpet at the entrance runs down columns 1-2 to row 13
-OASES = [((10, -6), 3.2), ((-6, 3), 2.8), ((20, 7), 3.0), ((9, 20), 2.6)]
+YARD_COLS, YARD_ROWS = range(18, 28), range(14, 19)   # the dig yard in front of Hall II (stage 3)
+OASES = [((10, -6), 3.2), ((-6, 3), 2.8), ((36, 6), 3.0), ((9, 20), 2.6), ((25, 19), 2.6)]
+
+
+def museum(c, r):
+    """True for cells with museum floor."""
+    if c in YARD_COLS and r in YARD_ROWS:
+        return True
+    if not 0 <= r < N or not 0 <= c < WIDTH:
+        return False
+    return c not in GAP or r in CORRIDOR_ROWS
 
 DESERT = [("grass_dry", 30), ("bush_dry", 12), ("rock_flat", 12), ("rock_big", 9), ("cactus_short", 10),
           ("cactus_tall", 7), ("rock_tall", 4), ("palm_bend", 4), ("palm_bend_r", 4), ("palm_tall", 3)]
@@ -36,11 +51,10 @@ def pick(rng, table):
 def main(out):
     rng = random.Random(11)
     ground, props = [], []
-    lo, hi = -MARGIN, N + MARGIN
-    for r in range(lo, hi):
-        for c in range(lo, hi):
-            if 0 <= c < N and 0 <= r < N:
-                continue                                   # the hall
+    for r in range(-MARGIN, N + MARGIN):
+        for c in range(-MARGIN, WIDTH + MARGIN):
+            if museum(c, r):
+                continue
             path = c in PATH_COLS and r >= N
             oasis = any(math.hypot(c - ox, r - oy) <= rad for (ox, oy), rad in OASES)
             if path:
@@ -51,9 +65,13 @@ def main(out):
                 ground.append((c, r, "sand_ripple" if rng.random() < 0.12 else rng.choice(["sand_a", "sand_b", "sand_c"])))
 
             # props
-            if path or r == -1 or c == -1:                 # the path and the wall row/column stay clear
+            if path or r == -1 or c == -1 or (c in GAP and 0 <= r < N):   # path, wall row/column and gap stay clear
                 continue
-            front = max(c - (N - 1), r - (N - 1), 0)       # distance from the open front edges
+            right = N - 1 if c < GAP[0] else WIDTH - 1     # the open front-right edge of the nearer hall
+            front = max(c - right, r - (N - 1), 0)         # distance from the open front edges
+            yard = max(min(abs(c - x) for x in YARD_COLS), min(abs(r - y) for y in YARD_ROWS))
+            if yard < 4 and (front == 0 or yard < front):
+                front = yard                               # the yard is open on every side: keep plants low
             if r >= N and c in (0, 3) and (r - N) % 2 == 1 and N + 3 <= r < N + 12:
                 props.append((c, r, "palm_tall" if (r - N) % 4 == 3 else "palm_short"))   # palms along the path
                 continue
@@ -73,8 +91,8 @@ def main(out):
                 props.append((c, r, pick(rng, DESERT)))
 
     with open(out, "w", encoding="utf-8", newline="\n") as f:
-        f.write("# Desert around Hall I, written by Tools/art/make_outside.py (do not edit by hand: change the script).\n")
-        f.write("# column row sprite  (Art: sprites in Assets/Art/Sprites/Rendered; cells outside the 14 x 14 hall)\n")
+        f.write("# Desert around the museum, written by Tools/art/make_outside.py (do not edit by hand: change the script).\n")
+        f.write("# column row sprite  (Art: sprites in Assets/Art/Sprites/Rendered; cells outside the museum floor)\n")
         f.write("[ground]\n")
         for c, r, n in ground:
             f.write("%d %d %s\n" % (c, r, n))

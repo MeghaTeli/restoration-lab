@@ -1,23 +1,32 @@
-# Restoration Lab - Hall I (Ancient Egypt) layout v3, 14 x 14 cells.
+# Restoration Lab - the museum: Hall I (Ancient Egypt, columns 0-13), a corridor (columns 14-15, rows 10-11)
+# and Hall II (Rome, columns 16-29), rows 0-13, plus the excavation yard in front of Hall II (columns 18-27,
+# rows 14-18). 30 x 19 cells. '_' on the floor = no floor (the desert between the halls).
+# Hall I layout v3; Hall II added after Day 23; the yard, the wash basin and the night-tour lantern in stage 3.
+# The corridor's rope gate ('=') opens when Hall I is fully restored.
 # Uses the baked sprite pack (Baked: and Own: sprites made by Tools/art/make_sprite_pack.py).
 # Same stations, coordinates and walkway as v1/v2, so no code changes and the cases are unchanged.
 # Format: see the comment block in hall_egypt.txt (v1).
 
 [floor]
-ddddwpppppssss
-ddddwpppppssss
-ddddwpppppssss
-ddddwpppppssss
-ddddwpppppssss
-wwwwwwwwwwwwww
-ssssmmmmmmmmmm
-ssssmmmmmmmmmm
-ssssmmmmmmmmmm
-ssssmmmmmmmmmm
-ssssmmmmmmmmmm
-ssssmmmmmmmmmm
-ssssmmmmmmmmmm
-ssssmmmmmmmmmm
+ddddwpppppssss__qqqqqqqqqqqqqq
+ddddwpppppssss__qrrrrrrrrrrrrq
+ddddwpppppssss__qrrrrrrrrrrrrq
+ddddwpppppssss__qrrrrkrkrkrrrq
+ddddwpppppssss__qrrrkrkrkrrrrq
+wwwwwwwwwwwwww__qrrrrkrkrkrrrq
+ssssmmmmmmmmmm__qrrrkrkrkrrrrq
+ssssmmmmmmmmmm__qrrrrkrkrkrrrq
+ssssmmmmmmmmmm__qrrrkrkrkrrrrq
+ssssmmmmmmmmmm__qrrrrrrrrrrrrq
+ssssmmmmmmmmmmwwqrrrrrrrrrrrrq
+ssssmmmmmmmmmmwwqrrrrrrrrrrrrq
+ssssmmmmmmmmmm__qrrrrrrrrrrrrq
+ssssmmmmmmmmmm__qqqqqqqqqqqqqq
+__________________zzzzzzzzzz__
+__________________zzzzzzzzzz__
+__________________zzzzzzzzzz__
+__________________zzzzzzzzzz__
+__________________zzzzzzzzzz__
 
 [tiles]
 d  Dungeon:dirt      F4D9A8
@@ -25,22 +34,31 @@ p  Dungeon:planks    FFFFFF
 w  Dungeon:stone     C9B394
 m  Dungeon:stone     FFF6EA
 s  Dungeon:stone     D9CDBD
+q  Dungeon:stone     B8AC9C
+r  Dungeon:stone     F4EFE6
+k  Dungeon:stone     D9A47E
+z  Dungeon:dirt      E8CFA0
 
 [objects]
-C+tC+katSKaiWW
-++.++.B++....j
-~.u.....+Z.D+.
-xhog..b+...GGQ
-yep..i...i....
-..............
-w....O..O..O.~
-T+....Pn.Pn.P.
-++.$.........U
-fRR..ELLLELLLY
-vRRN..Pn.Pn.P.
-wRR+.X........
-YRRY...V+.V+..
-.RR.~OF.OF.O.~
+C+tC+katSKaiWW..I..a..t.k..a.~
+++.++.B++....j..........%.B+..
+~.u.....+Z.D+.................
+xhog..b+...GGQ..I...A...A...H.
+yep..i...i..........n...n.....
+..............................
+w....O..O..O.~..I..M...l...M..
+T+....Pn.Pn.P.......A...A...H.
+++.$.........U......n...n.....
+fRR..ELLLELLLY..I.............
+vRRN..Pn.Pn.P.=.LLLLLLLLLLLLL.
+wRR+.X........+...............
+YRRY!..V+.V+....I..V+..F..V+.~
+.RR.~OF.OF.O.~..~..J.......J..
+..............................
+...................@+...@+....
+...................++...++....
+..................u.......o...
+...................x..g..e....
 
 [legend]
 C  crate        2x2  Baked:crate               S  yes
@@ -84,6 +102,16 @@ v  decor        1x1  Baked:vase_tall           S  yes
 X  relic        1x1  Baked:sarcophagus         E  yes
 V  seat         2x1  Own:visitor_bench         S  yes
 N  sign         1x2  Own:entrance_sign_W       W  yes
+=  gate         1x2  Baked:rope_barrier        E  yes
+I  colonnade    1x1  Baked:pillar_square       S  yes
+A  plinth       1x1  Art:plinth                S  yes
+H  showcase     1x1  Art:showcase              S  yes
+M  decor        1x1  Baked:urn_square          S  yes
+J  decor        1x1  Baked:vase_round          S  yes
+l  decor        1x1  Baked:altar_stone         S  yes
+@  dig_site     2x2  Art:dig_pit               S  yes
+%  basin        1x1  Art:wash_basin            S  yes
+!  tour         1x1  Art:tour_lantern          S  yes
 
 [walls]
 right  Dungeon:stoneWall  N

@@ -26,8 +26,13 @@ namespace RL.Core
 
     public sealed class HallLayout
     {
-        public int Size;
-        public char[,] Floor;
+        /// <summary>Floor glyph for "no floor here": the desert between the halls. Never walkable.</summary>
+        public const char Void = '_';
+        public int Width, Height;
+        public char[,] Floor;                                 // [column, row]
+        /// <summary>Objects with the role "gate" block their cells until this is set (Hall II's doorway opens
+        /// when Hall I is fully restored).</summary>
+        public bool GateOpen;
         public readonly Dictionary<char, (string pack, string sprite, string tint)> Tiles = new Dictionary<char, (string, string, string)>();
         public readonly Dictionary<char, LegendEntry> Legend = new Dictionary<char, LegendEntry>();
         public readonly List<HallObject> Objects = new List<HallObject>();
@@ -74,18 +79,20 @@ namespace RL.Core
                     }
                 }
             }
-            L.Size = floor.Count;
-            if (L.Size == 0 || objects.Count != L.Size) throw new FormatException("[floor] and [objects] must have the same number of rows");
-            L.Floor = new char[L.Size, L.Size];
-            for (int r = 0; r < L.Size; r++)
+            L.Height = floor.Count;
+            if (L.Height == 0 || objects.Count != L.Height) throw new FormatException("[floor] and [objects] must have the same number of rows");
+            L.Width = floor[0].Length;
+            L.Floor = new char[L.Width, L.Height];
+            for (int r = 0; r < L.Height; r++)
             {
-                if (floor[r].Length != L.Size || objects[r].Length != L.Size)
-                    throw new FormatException($"Row {r} must have {L.Size} characters");
-                for (int c = 0; c < L.Size; c++)
+                if (floor[r].Length != L.Width || objects[r].Length != L.Width)
+                    throw new FormatException($"Row {r} must have {L.Width} characters");
+                for (int c = 0; c < L.Width; c++)
                 {
                     L.Floor[c, r] = floor[r][c];
                     char g = objects[r][c];
                     if (g == '.' || g == '+') continue;
+                    if (floor[r][c] == Void) throw new FormatException($"Object '{g}' at ({c},{r}) stands on no floor");
                     if (!L.Legend.TryGetValue(g, out var e)) throw new FormatException($"Glyph '{g}' at ({c},{r}) is not in [legend]");
                     L.Objects.Add(new HallObject { Entry = e, C = c, R = r });
                 }
@@ -100,18 +107,23 @@ namespace RL.Core
             return (packName.Substring(0, i), packName.Substring(i + 1));
         }
 
-        /// <summary>true = people can walk here. Blocking footprints are false.</summary>
+        public bool InBounds(int c, int r) => c >= 0 && r >= 0 && c < Width && r < Height;
+        /// <summary>true if the cell has floor (inside a hall or the corridor between them).</summary>
+        public bool HasFloor(int c, int r) => InBounds(c, r) && Floor[c, r] != Void;
+
+        /// <summary>true = people can walk here. Blocking footprints, a closed gate and cells with no floor are false.</summary>
         public bool[,] Walkable(bool includeLocked = true)
         {
-            var w = new bool[Size, Size];
-            for (int c = 0; c < Size; c++) for (int r = 0; r < Size; r++) w[c, r] = true;
+            var w = new bool[Width, Height];
+            for (int c = 0; c < Width; c++) for (int r = 0; r < Height; r++) w[c, r] = Floor[c, r] != Void;
             foreach (var o in Objects)
             {
                 if (!o.Entry.IsBlocking) continue;
                 if (o.Entry.Blocks == "locked" && !includeLocked) continue;
+                if (o.Entry.Role == "gate" && GateOpen) continue;
                 for (int dc = 0; dc < o.Entry.W; dc++)
                     for (int dr = 0; dr < o.Entry.H; dr++)
-                        if (o.C + dc < Size && o.R + dr < Size) w[o.C + dc, o.R + dr] = false;
+                        if (InBounds(o.C + dc, o.R + dr)) w[o.C + dc, o.R + dr] = false;
             }
             return w;
         }

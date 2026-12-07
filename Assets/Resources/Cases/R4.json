@@ -1,0 +1,95 @@
+{
+  "id": "R4",
+  "name": "Glass Perfume Flask",
+  "tier": "Mastery",
+  "teaches": "Blown glass, small enough for the showcase.",
+  "hall": 2,
+  "display": "showcase",
+  "benches": [
+    {
+      "name": "Glass Perfume Flask",
+      "mat": "glass",
+      "style": "FLA-B",
+      "tools": [
+        "blowpipe"
+      ],
+      "slots": [
+        {
+          "id": "1",
+          "shape": "rim",
+          "mark": "plain"
+        },
+        {
+          "id": "2",
+          "shape": "neck",
+          "mark": "plain"
+        },
+        {
+          "id": "3",
+          "shape": "body",
+          "mark": "plain"
+        },
+        {
+          "id": "4",
+          "shape": "foot",
+          "mark": "plain"
+        }
+      ]
+    }
+  ],
+  "shards": [
+    {
+      "id": "a",
+      "shape": "rim",
+      "mark": "plain",
+      "mat": "glass",
+      "style": "FLA-B",
+      "tool": "blowpipe"
+    },
+    {
+      "id": "b",
+      "shape": "neck",
+      "mark": "plain",
+      "mat": "glass",
+      "style": "FLA-B",
+      "tool": "blowpipe"
+    },
+    {
+      "id": "c",
+      "shape": "body",
+      "mark": "plain",
+      "mat": "glass",
+      "style": "FLA-B",
+      "tool": "blowpipe"
+    },
+    {
+      "id": "d",
+      "shape": "foot",
+      "mark": "plain",
+      "mat": "glass",
+      "style": "FLA-B",
+      "tool": "blowpipe"
+    },
+    {
+      "id": "e",
+      "shape": "neck",
+      "mark": "plain",
+      "mat": "glass",
+      "style": "AUG-A",
+      "tool": "blowpipe"
+    },
+    {
+      "id": "f",
+      "shape": "body",
+      "mark": "plain",
+      "mat": "glass",
+      "style": "FLA-B",
+      "tool": "rotary drill"
+    }
+  ],
+  "hints": [
+    "Two necks and two bodies came in.",
+    "One neck was blown in the earlier Augustan style.",
+    "Flag shard f: drill holes in glass are always modern."
+  ]
+}

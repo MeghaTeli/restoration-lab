@@ -41,6 +41,7 @@ namespace RL.EditorTools
             // Slightly warm and a little dimmed, so torches and braziers read as light sources without turning the hall orange.
             gl.lightType = Light2D.LightType.Global; gl.intensity = 0.88f; gl.color = new Color(1f, 0.95f, 0.88f);
             gl.transform.SetParent(hall);
+            hall.gameObject.AddComponent<HallRevival>().globalLight = gl;   // dim and dusty at first, warmer with each display
             AddPostFx(hall);
 
             BuildFloor(L, hall);
@@ -154,6 +155,7 @@ namespace RL.EditorTools
         {
             ["candleStandDouble"] = 0.6f, ["candleStand"] = 0.6f, ["lamp"] = 1.3f,
             ["candle_stand"] = 0.85f, ["wall_torch"] = 0.8f, ["brazier"] = 0.75f,   // Baked pack (v3)
+            ["tour_lantern"] = 1.07f,                                                // the night-tour lantern (stage 3)
         };
 
         /// <summary>Sprite name without its facing suffix: "wall_torch_N" -> "wall_torch".</summary>
@@ -182,9 +184,10 @@ namespace RL.EditorTools
         static void BuildFloor(HallLayout L, Transform hall)
         {
             var root = new GameObject("Floor").transform; root.SetParent(hall);
-            for (int r = 0; r < L.Size; r++)
-                for (int c = 0; c < L.Size; c++)
+            for (int r = 0; r < L.Height; r++)
+                for (int c = 0; c < L.Width; c++)
                 {
+                    if (!L.HasFloor(c, r)) continue;     // the desert between the halls
                     var (pack, name, tint) = L.Tiles[L.Floor[c, r]];
                     var sr = Renderer($"floor_{c}_{r}", root, LayoutSprite(pack, name, "N"), "Floor", Bottom(c, r));
                     sr.color = Palette.Hex(tint);
@@ -197,11 +200,11 @@ namespace RL.EditorTools
             var root = new GameObject("Walls").transform; root.SetParent(hall);
             var (rp, rn, rf) = L.Walls["right"];
             var (lp, ln, lf) = L.Walls["left"];
-            for (int i = 0; i < L.Size; i++)
-            {
-                Renderer($"wall_right_{i}", root, LayoutSprite(rp, rn, rf), "World", Bottom(i, -1));
-                Renderer($"wall_left_{i}", root, LayoutSprite(lp, ln, lf), "World", Bottom(-1, i));
-            }
+            // back-right wall behind both halls (row -1); back-left wall only along Hall I (Hall II has a colonnade)
+            for (int c = 0; c < L.Width; c++)
+                if (L.HasFloor(c, 0)) Renderer($"wall_right_{c}", root, LayoutSprite(rp, rn, rf), "World", Bottom(c, -1));
+            for (int r = 0; r < L.Height; r++)
+                if (L.HasFloor(0, r)) Renderer($"wall_left_{r}", root, LayoutSprite(lp, ln, lf), "World", Bottom(-1, r));
         }
 
         /// <summary>The desert around the museum (Assets/Resources/Halls/outside_egypt.txt, written by
@@ -235,19 +238,41 @@ namespace RL.EditorTools
             }
         }
 
+        /// <summary>One closed edge collider around every cell that has floor (both halls and the corridor), traced
+        /// cell side by cell side and then straightened, so nobody walks out into the desert.</summary>
         static void AddBoundary(HallLayout L, Transform hall)
         {
-            float n = L.Size - 0.5f;
+            // corner (x, y) = the top-left corner of cell (x, y); each outer cell side, going clockwise round the floor
+            var next = new Dictionary<(int, int), (int, int)>();
+            for (int r = 0; r < L.Height; r++)
+                for (int c = 0; c < L.Width; c++)
+                {
+                    if (!L.HasFloor(c, r)) continue;
+                    if (!L.HasFloor(c, r - 1)) next[(c, r)] = (c + 1, r);
+                    if (!L.HasFloor(c + 1, r)) next[(c + 1, r)] = (c + 1, r + 1);
+                    if (!L.HasFloor(c, r + 1)) next[(c + 1, r + 1)] = (c, r + 1);
+                    if (!L.HasFloor(c - 1, r)) next[(c, r + 1)] = (c, r);
+                }
+            var start = next.Keys.OrderBy(k => k.Item2).ThenBy(k => k.Item1).First();
+            var loop = new List<(int x, int y)> { start };
+            for (var at = next[start]; at != start; at = next[at]) loop.Add(at);
+            // keep only the corners where the outline turns
+            var corners = loop.Where((p, i) =>
+            {
+                var a = loop[(i + loop.Count - 1) % loop.Count]; var b = loop[(i + 1) % loop.Count];
+                return (p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x) != 0;
+            }).ToList();
+            corners.Add(corners[0]);
             var edge = hall.gameObject.AddComponent<EdgeCollider2D>();
-            edge.points = new[] { Center(-0.5f, -0.5f), Center(n, -0.5f), Center(n, n), Center(-0.5f, n), Center(-0.5f, -0.5f) }
-                .Select(v => (Vector2)v).ToArray();
+            edge.points = corners.Select(p => (Vector2)Center(p.x - 0.5f, p.y - 0.5f)).ToArray();
         }
 
         // ------------------------------------------------------------------ objects and stations
         static int BuildObjects(HallLayout L, Transform hall)
         {
             var root = new GameObject("Objects").transform; root.SetParent(hall);
-            int count = 0, pedestalIndex = 0;
+            int count = 0;
+            var displayIndex = new Dictionary<string, int>();   // next index per kind of display (pedestal, plinth, showcase)
             BoothStation booth = null; SpriteRenderer cash = null;
             foreach (var o in L.Objects.OrderBy(x => x.R).ThenBy(x => x.C))
             {
@@ -271,36 +296,117 @@ namespace RL.EditorTools
                 if (!e.IsBlocking) foreach (var sr in renderers) { sr.sortingLayerName = "Floor"; sr.sortingOrder = 100; }
                 if (e.IsBlocking) AddFootprint(go, o);
                 if (IsCandle(sprite)) AddCandleLight(go.transform, LightHeights[BaseName(sprite)]);
+                AddRevival(go, o, root);
                 count++;
 
                 switch (e.Role)
                 {
                     case "crate": AddStation<CrateStation>(go, o); break;
+                    case "dig_site": AddStation<DigStation>(go, o).reach = 1.1f; break;   // Hall II stage 3: the yard
+                    case "basin": AddStation<BasinStation>(go, o); break;
+                    case "tour": AddStation<TourStation>(go, o); break;
                     case "bench":
                     case "bench2":
                         var b = AddStation<BenchStation>(go, o);
                         b.benchIndex = e.Role == "bench" ? 0 : 1; b.sprites = renderers.ToArray(); b.reach = 1.1f;
                         break;
                     case "desk": AddStation<DeskStation>(go, o).reach = 1.1f; break;
+                    case "gate": go.AddComponent<HallGate>(); break;      // the corridor to Hall II
                     case "booth": booth = AddStation<BoothStation>(go, o); booth.reach = 1.3f; break;
                     case "cash": cash = renderers[0]; break;
                     case "pedestal":
                     case "cabinet":
+                    case "plinth":       // Hall II
+                    case "showcase":
                         var p = AddStation<PedestalStation>(go, o);
                         p.cabinet = e.Role == "cabinet";
-                        p.index = p.cabinet ? 0 : pedestalIndex++;
+                        p.group = e.Role;
+                        displayIndex.TryGetValue(e.Role, out int di);
+                        p.index = p.cabinet ? 0 : di;
+                        displayIndex[e.Role] = di + 1;
                         DecoratePedestal(p, placeholder, top);
                         break;
                 }
             }
             if (booth != null) booth.cashPile = cash;
+            AddRubble(L, root);
             return count;
+        }
+
+        // ------------------------------------------------------------------ hall revival (Day 23)
+        const int LabRows = 5;   // rows 0-4 are the lab behind the wall: always furnished
+        const int HallIWidth = 14;   // columns 0-13 are Hall I; the corridor and Hall II are never dressed down
+
+        /// <summary>Which pieces of the museum hall return at which revival stage (artifacts on display).
+        /// Stations, columns, pedestals and the sign are always there.</summary>
+        static (RevivalItem.Kind kind, int stage)? RevivalFor(string role, int col, int row)
+        {
+            if (row < LabRows || col >= HallIWidth) return null;
+            switch (role)
+            {
+                case "carpet": case "runner": case "carpet_desk": return (RevivalItem.Kind.Appear, 1);
+                case "banner": return (RevivalItem.Kind.Appear, 2);
+                case "torch": return (RevivalItem.Kind.Light, 2);
+                case "palm": case "seat": return (RevivalItem.Kind.Appear, 3);
+                case "brazier": return (RevivalItem.Kind.Light, 4);
+                case "relic": return (RevivalItem.Kind.Appear, 5);
+                case "obelisk": return (RevivalItem.Kind.Appear, 6);
+                case "decor": return (RevivalItem.Kind.Appear, 7);
+                default: return null;
+            }
+        }
+
+        static Sprite RubbleSprite(int i) => KenneySprite("Baked", i % 3 == 0 ? "rubble" : i % 3 == 1 ? "rocks" : "pot_shards", i % 2 == 0 ? "S" : "E");
+
+        static void AddRevival(GameObject go, HallObject o, Transform root)
+        {
+            var r = RevivalFor(o.Entry.Role, o.C, o.R);
+            if (r == null) return;
+            var item = go.AddComponent<RevivalItem>();
+            item.kind = r.Value.kind; item.stage = r.Value.stage;
+            // a blocking piece leaves a pile of dusty rubble in its spot until it returns, so its cell never looks
+            // empty while it is still solid. Saved inactive: edit mode shows the finished hall.
+            if (item.kind == RevivalItem.Kind.Appear && o.Entry.IsBlocking)
+            {
+                var sr = Renderer($"Rubble ({o.Entry.Role})", root, RubbleSprite(o.C + o.R), "World", Bottom(o.FrontC, o.FrontR));
+                sr.color = new Color(0.86f, 0.8f, 0.72f);
+                item.standIn = sr.gameObject;
+                sr.gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>Loose rubble on the hall floor, along the walls and furniture where people rarely walk; some is
+        /// cleared with every display. Saved active (it is part of the hall until play says otherwise).</summary>
+        static void AddRubble(HallLayout L, Transform root)
+        {
+            var w = L.Walkable(includeLocked: true);
+            var parent = new GameObject("Rubble").transform; parent.SetParent(root);
+            var rnd = new System.Random(23);
+            var cells = new List<(int c, int r)>();
+            for (int r = LabRows + 1; r < L.Height; r++)
+                for (int c = 4; c < HallIWidth; c++)
+                {
+                    if (!w[c, r] || r == 9 || (c == HallIWidth - 1 && (r == 10 || r == 11))) continue;   // the main runner, the corridor door
+                    bool byWall = c == HallIWidth - 1 || r == L.Height - 1 || !w[c - 1, r] || !w[c, r - 1] || !w[c + 1, r];
+                    if (byWall) cells.Add((c, r));
+                }
+            int i = 0;
+            foreach (var (c, r) in cells.OrderBy(_ => rnd.Next()).Take(14))
+            {
+                var sr = Renderer($"Rubble_{c}_{r}", parent, RubbleSprite(i), "World", Bottom(c, r));
+                sr.color = new Color(0.86f, 0.8f, 0.72f);
+                sr.transform.localScale = Vector3.one * 0.75f;
+                var item = sr.gameObject.AddComponent<RevivalItem>();
+                item.kind = RevivalItem.Kind.Clear; item.stage = 1 + i % 7;    // two piles cleared per display
+                i++;
+            }
         }
 
         static T AddStation<T>(GameObject go, HallObject o) where T : Station
         {
             var s = go.AddComponent<T>();
             s.c = o.C; s.r = o.R; s.w = o.Entry.W; s.h = o.Entry.H;
+            s.hall = o.C >= HallIWidth ? 2 : 1;
             AddMarker(go.transform, o);
             return s;
         }
@@ -311,6 +417,9 @@ namespace RL.EditorTools
             switch (role)
             {
                 case "crate": return new Color(1f, 0.55f, 0.15f, 0.95f);       // orange: pick up shards
+                case "dig_site": return new Color(1f, 0.55f, 0.15f, 0.95f);    // orange too: shards come from here
+                case "basin": return new Color(0.3f, 0.7f, 1f, 0.95f);         // blue: wash
+                case "tour": return new Color(0.7f, 0.5f, 1f, 0.95f);          // purple: the night tour
                 case "bench": return new Color(0.15f, 0.85f, 0.8f, 0.95f);     // teal: restore
                 case "bench2": return new Color(0.15f, 0.85f, 0.8f, 0.45f);    // teal, faint until bought
                 case "desk": return new Color(0.7f, 0.5f, 1f, 0.95f);          // purple: upgrades

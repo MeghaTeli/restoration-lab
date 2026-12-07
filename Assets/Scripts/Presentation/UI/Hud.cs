@@ -20,6 +20,7 @@ namespace RL.Presentation
 
         Text _coins, _rating, _vpm, _hallCount, _curatorText, _curatorCount, _curatorCoins, _curatorStars, _action, _context, _toast, _badgeText;
         Image _hallBar, _curatorBar, _actionIcon;
+        Text _hallTitle;
         GameObject _curatorCard, _badge;
         Button _actionBtn;
         CanvasGroup _toastGroup;
@@ -51,6 +52,7 @@ namespace RL.Presentation
             BuildSideButtons();
             BuildControls();
             BuildToast();
+            BuildGuide();
             BuildWorldTags();
             if (!Application.isPlaying) ShowPreviewValues();
         }
@@ -74,7 +76,7 @@ namespace RL.Presentation
         void Start()
         {
             Game.I.Changed += Refresh;
-            Game.I.CaseRestored += Panels.ShowCaseRestored;
+            Game.I.CaseRestored += (c, q, s) => CaseSheet.Reveal(c, () => Panels.ShowCaseRestored(c, q, s));   // the artifact assembles first
             Game.I.Toast += ShowToast;
             Game.I.Pop += SpawnPop;
             Refresh();
@@ -156,6 +158,7 @@ namespace RL.Presentation
             card.raycastTarget = false;
             var title = UIFactory.Label(card.transform, "Title", "HALL I · ANCIENT EGYPT", 21, Palette.Muted, UIFactory.Heading, TextAnchor.MiddleCenter);
             title.rectTransform.Place(0, 0.55f, 1, 1, 10, 0, 10, 6);
+            _hallTitle = title;
             _hallBar = Bar(card.transform, "Bar", Palette.Line, Palette.Teal);
             _hallBar.transform.parent.GetComponent<RectTransform>().Place(0.05f, 0.2f, 0.72f, 0.42f);
             _hallCount = UIFactory.Label(card.transform, "Count", "", 30, Palette.Ink, UIFactory.Heading, TextAnchor.MiddleRight);
@@ -249,6 +252,113 @@ namespace RL.Presentation
             _toast.rectTransform.Place(0, 0, 1, 1, 28, 4, 28, 4);
         }
 
+        // ------------------------------------------------------------------ first three minutes (Day 23)
+        GameObject _guide;
+        Text _guideText;
+        Image[] _guideDots;
+        RectTransform _guideCard;
+        string _guideFull = "";
+        float _guideShown, _finaleUntil;
+        int _guideHall = 1, _finaleHall = 1;
+        GuideStep _lastStep = GuideStep.None;
+
+        /// <summary>Until the first artifact is on display, Dr. Nadia (the curator) talks the player through each
+        /// step in a speech card with her portrait, while GuideMarkers lights the way in the hall itself.</summary>
+        void BuildGuide()
+        {
+            var card = UIFactory.Panel(Root, "Curator Speech", Palette.Cream);
+            card.rectTransform.Box(0f, 0f, 24, 24, 860, 168);
+            card.raycastTarget = false;
+            _guide = card.gameObject;
+            _guideCard = card.rectTransform;
+            // portrait: Dr. Nadia's own sprite from the hall, framed in a teal circle-ish badge
+            var frame = UIFactory.Panel(card.transform, "Portrait", Palette.Teal, "pill");
+            frame.rectTransform.Box(0f, 0.5f, 20, 0, 128, 128);
+            frame.raycastTarget = false;
+            var mask = UIFactory.Rect("Mask", frame.transform).Place(0, 0, 1, 1, 6, 6, 6, 6);
+            mask.gameObject.AddComponent<RectMask2D>();
+            var nadia = GameObject.Find("Dr. Nadia (curator)");
+            var sr = nadia != null ? nadia.GetComponentInChildren<SpriteRenderer>() : null;
+            var face = UIFactory.Picture(mask, "Nadia", sr != null ? sr.sprite : null, Color.white);
+            face.preserveAspect = true;
+            face.rectTransform.anchorMin = face.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            face.rectTransform.pivot = new Vector2(0.5f, 1f);
+            face.rectTransform.anchoredPosition = new Vector2(0, 18);       // head and shoulders in the frame
+            face.rectTransform.sizeDelta = new Vector2(230, 300);
+            if (sr == null) face.enabled = false;
+            var name = UIFactory.Label(card.transform, "Name", "DR. NADIA · CURATOR", 20, Palette.Teal, UIFactory.Heading);
+            name.rectTransform.Place(0, 1, 1, 1, 170, -46, 24, 16);
+            _guideText = UIFactory.Label(card.transform, "Line", "", 24, Palette.Ink, UIFactory.Body, TextAnchor.UpperLeft);
+            _guideText.rectTransform.Place(0, 0, 1, 1, 170, 34, 28, 50);
+            // progress: one dot per step
+            var dots = UIFactory.Rect("Steps", card.transform).Place(0, 0, 0, 0, 170, 12, -330, -30);
+            var hl = dots.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hl.spacing = 8; hl.childControlWidth = hl.childControlHeight = false; hl.childForceExpandWidth = false;
+            hl.childAlignment = TextAnchor.MiddleLeft;
+            _guideDots = new Image[Onboarding.MaxSteps];
+            for (int i = 0; i < _guideDots.Length; i++)
+            {
+                _guideDots[i] = UIFactory.Panel(dots, "Step " + (i + 1), Palette.Line, "pill");
+                _guideDots[i].rectTransform.sizeDelta = new Vector2(34, 10);
+                _guideDots[i].raycastTarget = false;
+            }
+            _guide.SetActive(false);
+        }
+
+        void UpdateGuide()
+        {
+            var g = Game.I;
+            int hall = g.WorkHall;
+            var step = Onboarding.Next(g.Save, g.ShardsRequired, g.Capacity, hall);
+            if (_lastStep == GuideStep.DisplayArtifact && step == GuideStep.None) { _finaleUntil = Time.unscaledTime + 9f; _finaleHall = _guideHall; }
+            if (step != GuideStep.None) _guideHall = hall;
+            _lastStep = step;
+            bool finale = step == GuideStep.None && Time.unscaledTime < _finaleUntil;
+            bool show = (step != GuideStep.None || finale) && !Panels.IsOpen && !CaseSheet.IsOpen;
+            var target = show ? (finale ? Station.All.OfType<BoothStation>().FirstOrDefault() : GuideTarget(step, hall))
+                       : Panels.IsOpen || CaseSheet.IsOpen ? null : TourStation.NextStop;   // the night tour's next display
+            GuideMarkers.Ensure().Point(target);
+            _guide.SetActive(show);
+            if (!show) return;
+            bool cabinet = target is PedestalStation ps && ps.cabinet;
+            string line = finale ? Onboarding.FinaleFor(_finaleHall) : Onboarding.Text(step, cabinet, !Application.isMobilePlatform, hall);
+            if (line != _guideFull) { _guideFull = line; _guideShown = 0f; AudioManager.Play("hint"); }
+            // typewriter: about 60 characters a second, so it feels spoken
+            _guideShown = Mathf.Min(_guideFull.Length, _guideShown + Time.unscaledDeltaTime * 60f);
+            _guideText.text = _guideFull.Substring(0, (int)_guideShown);
+            int steps = Onboarding.StepCount(finale ? _finaleHall : hall);
+            int n = finale ? steps + 1 : Onboarding.Number(step, hall);
+            for (int i = 0; i < _guideDots.Length; i++)
+                _guideDots[i].gameObject.SetActive(i < steps);
+            for (int i = 0; i < _guideDots.Length; i++)
+                _guideDots[i].color = i < n - 1 ? Palette.Teal : i == n - 1 ? Palette.Gold : Palette.Line;
+            // a gentle breathing scale, so the card feels alive without moving around
+            float s = 1f + 0.008f * Mathf.Sin(Time.unscaledTime * 2.4f);
+            _guideCard.localScale = new Vector3(s, s, 1f);
+        }
+
+        static Station GuideTarget(GuideStep step, int hall)
+        {
+            switch (step)
+            {
+                case GuideStep.TakeShards:
+                    var p = PlayerController.I;
+                    Vector2 at = p != null ? (Vector2)p.transform.position : Vector2.zero;
+                    if (Excavation.Dug(hall))   // Roman shards: the nearest pit in the yard
+                        return Station.All.OfType<DigStation>().Where(d => d.hall == hall).OrderBy(d => d.CellDistance(at)).FirstOrDefault();
+                    return Station.All.OfType<CrateStation>().Where(c => c.hall == hall).OrderBy(c => c.CellDistance(at)).FirstOrDefault();
+                case GuideStep.WashShards:
+                    return Station.In<BasinStation>(hall);
+                case GuideStep.DeliverShards:
+                case GuideStep.OpenCase:
+                case GuideStep.PickUpArtifact:
+                    return Station.In<BenchStation>(hall, b => b.benchIndex == 0);
+                case GuideStep.DisplayArtifact:
+                    return Station.All.OfType<PedestalStation>().FirstOrDefault(s => s.IsTarget());
+                default: return null;
+            }
+        }
+
         /// <summary>World-anchored tags: shard counter above the robot and the case card above the bench.</summary>
         void BuildWorldTags()
         {
@@ -286,9 +396,12 @@ namespace RL.Presentation
             _coins.text = UIFactory.Coins(s.coins);
             _rating.text = s.rating.ToString("0.0");
             _vpm.text = Mathf.RoundToInt(Balance.VisitorsPerMinute(s.rating, g.DisplayedCount)) + " <size=22>visitors/min</size>";
-            int done = Progression.HallProgress(s, g.Catalog);
-            _hallCount.text = $"{done}/{g.Catalog.Count}";
-            SetBar(_hallBar, done / (float)g.Catalog.Count);
+            // the hall card follows the newest open hall
+            int hall = Progression.CurrentHall(s, g.Cases);
+            var (done, total) = Progression.HallCount(hall, s, g.Cases);
+            _hallTitle.text = hall >= 2 ? "HALL II · ANCIENT ROME" : "HALL I · ANCIENT EGYPT";
+            _hallCount.text = $"{done}/{total}";
+            SetBar(_hallBar, total > 0 ? done / (float)total : 1f);
             var req = Curator.Current(g.Requests, s);
             _curatorCard.SetActive(req != null);
             if (req != null)
@@ -328,6 +441,8 @@ namespace RL.Presentation
                 case DeskStation _: return "up";
                 case PedestalStation _: return "star";
                 case CrateStation _: return "bag";
+                case DigStation _: return "bag";
+                case TourStation _: return "star";
                 default: return "check";
             }
         }
@@ -337,12 +452,16 @@ namespace RL.Presentation
         {
             var g = Game.I; var s = g.Save;
             string carry = g.CarryingArtifact ? "carrying " + g.Cases[s.carriedArtifact[0]].Name
+                         : s.carriedDirty > 0 ? $"{g.Carried} shard{(g.Carried == 1 ? "" : "s")} in hand, {s.carriedDirty} muddy"
                          : s.carriedShards > 0 ? $"{s.carriedShards} shard{(s.carriedShards == 1 ? "" : "s")} in hand" : "hands free";
             string where;
             switch (st)
             {
                 case BenchStation b: where = "At Bench " + (b.benchIndex + 1); break;
-                case CrateStation _: where = "At the dig"; break;
+                case CrateStation _: where = "At the crates"; break;
+                case DigStation _: where = "At the dig"; break;
+                case BasinStation _: where = "At the wash basin"; break;
+                case TourStation _: where = "At the tour lantern"; break;
                 case DeskStation _: where = "At the desk"; break;
                 case BoothStation _: where = "At the ticket booth"; break;
                 case PedestalStation ps: where = ps.cabinet ? "At the cabinet" : "At a pedestal"; break;
@@ -357,6 +476,7 @@ namespace RL.Presentation
             if (Game.I == null) return;
             UpdateBubbles();
             UpdateWorldTags();
+            UpdateGuide();
         }
 
         // ------------------------------------------------------------------ toast, pops, bubbles
@@ -448,12 +568,13 @@ namespace RL.Presentation
             // Shards in hand above the robot ("4 / 10")
             var p = PlayerController.I;
             Vector2 at = default;
-            bool carry = p != null && g.Save.carriedShards > 0 && ToLocal(p.transform.position + new Vector3(0, 0.95f, 0), out at);
+            bool carry = p != null && g.Carried > 0 && ToLocal(p.transform.position + new Vector3(0, 0.95f, 0), out at);
             _carryTag.rt.gameObject.SetActive(carry);
             if (carry)
             {
                 _carryTag.rt.anchoredPosition = at;
-                _carryTag.text.text = $"{g.Save.carriedShards} / {g.Capacity}";
+                _carryTag.text.text = $"{g.Carried} / {g.Capacity}";
+                _carryTag.text.color = g.Save.carriedDirty > 0 ? new Color(0.93f, 0.78f, 0.6f) : Color.white;   // muddy until washed
             }
 
             // Case card above the first bench that shows it

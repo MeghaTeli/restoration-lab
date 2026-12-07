@@ -22,6 +22,14 @@ namespace RL.Presentation
         [Header("Footprint (cells), set by HallBuilder")]
         public int c, r, w = 1, h = 1;
         [Tooltip("How close (in cells) the player must be to use it")] public float reach = 0.9f;
+        [Tooltip("1 = Hall I (Egypt), 2 = Hall II (Rome), set by SceneBuilder")] public int hall = 1;
+
+        /// <summary>The station of this type in a hall (the first one, if there are several).</summary>
+        public static T In<T>(int hall, System.Func<T, bool> where = null) where T : Station
+        {
+            foreach (var s in All) if (s is T t && t.hall == hall && (where == null || where(t))) return t;
+            return null;
+        }
 
         protected virtual void OnEnable() => All.Add(this);
         protected virtual void OnDisable() => All.Remove(this);

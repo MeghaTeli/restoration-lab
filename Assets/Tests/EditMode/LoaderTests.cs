@@ -6,9 +6,9 @@ namespace RL.Tests
 {
     public class LoaderTests
     {
-        [Test] public void Catalog_HasEightCasesInOrder()
+        [Test] public void Catalog_ListsBothHallsInOrder()
         {
-            CollectionAssert.AreEqual(new[] { "T1", "T2", "T3", "M1", "M2", "M3", "E1", "E2" }, TestCases.Catalog());
+            CollectionAssert.AreEqual(new[] { "T1", "T2", "T3", "M1", "M2", "M3", "E1", "E2", "R1", "R2", "R3", "R4", "R5", "R6" }, TestCases.Catalog());
         }
 
         [Test] public void EveryCase_Parses()
@@ -52,12 +52,17 @@ namespace RL.Tests
         static RL.Core.HallLayout Load() =>
             RL.Core.HallLayout.Parse(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Halls/hall_egypt").text);
 
-        [NUnit.Framework.Test] public void Egypt_Is14By14_WithSixPedestals()
+        [NUnit.Framework.Test] public void Museum_Is30By19_WithSixPedestals()
         {
             var h = Load();
-            NUnit.Framework.Assert.AreEqual(14, h.Size);
+            NUnit.Framework.Assert.AreEqual(30, h.Width);
+            NUnit.Framework.Assert.AreEqual(19, h.Height, "14 rows of halls plus the 5-row dig yard");
             NUnit.Framework.Assert.AreEqual(6, System.Linq.Enumerable.Count(h.ByRole("pedestal")));
-            NUnit.Framework.Assert.AreEqual(2, System.Linq.Enumerable.Count(h.ByRole("crate")));
+            NUnit.Framework.Assert.AreEqual(2, System.Linq.Enumerable.Count(h.ByRole("crate")), "Hall I only: Roman shards are dug up");
+            NUnit.Framework.Assert.AreEqual(2, System.Linq.Enumerable.Count(h.ByRole("dig_site")), "two pits in the yard");
+            NUnit.Framework.Assert.AreEqual(1, System.Linq.Enumerable.Count(h.ByRole("basin")));
+            NUnit.Framework.Assert.AreEqual(1, System.Linq.Enumerable.Count(h.ByRole("tour")));
+            NUnit.Framework.Assert.AreEqual(2, System.Linq.Enumerable.Count(h.ByRole("bench")), "Bench 1 and the Roman workbench");
         }
 
         [NUnit.Framework.Test] public void Egypt_EveryPedestalIsReachableFromTheEntrance()
@@ -66,6 +71,27 @@ namespace RL.Tests
             var w = h.Walkable(includeLocked: true);
             foreach (var p in h.ByRole("pedestal"))
                 NUnit.Framework.Assert.IsNotNull(RL.Core.GridPath.Find(w, (1, 13), (p.C, p.R)), $"pedestal {p.C},{p.R}");
+        }
+
+        // Hall II (the Roman wing) is reached through the corridor, and only once its rope gate is open.
+        [NUnit.Framework.Test] public void HallII_IsClosedUntilTheGateOpens()
+        {
+            var h = Load();
+            var inHallII = (22, 11);
+            NUnit.Framework.Assert.AreEqual(1, System.Linq.Enumerable.Count(h.ByRole("gate")));
+            NUnit.Framework.Assert.IsNull(RL.Core.GridPath.Find(h.Walkable(), (1, 13), inHallII), "gate closed");
+            h.GateOpen = true;
+            NUnit.Framework.Assert.IsNotNull(RL.Core.GridPath.Find(h.Walkable(), (1, 13), inHallII), "gate open");
+        }
+
+        [NUnit.Framework.Test] public void TheGapBetweenTheHalls_HasNoFloor()
+        {
+            var h = Load();
+            h.GateOpen = true;
+            var w = h.Walkable();
+            NUnit.Framework.Assert.IsFalse(h.HasFloor(14, 3));
+            NUnit.Framework.Assert.IsFalse(w[15, 12]);
+            NUnit.Framework.Assert.IsTrue(w[14, 10] && w[15, 11], "corridor");
         }
     }
 }

@@ -32,6 +32,10 @@ namespace RL.Presentation
                 case "limestone": return Hex("D9CBB0");
                 case "faience": return Hex("7FC4BC");
                 case "granite": return Hex("9A8F86");
+                case "marble": return Hex("F4F1EC");
+                case "bronze": return Hex("A9824F");
+                case "terracotta": return Hex("D08259");
+                case "glass": return Hex("A8D8D2");
                 default: return Color.white;
             }
         }

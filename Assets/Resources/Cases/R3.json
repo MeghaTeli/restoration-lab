@@ -1,0 +1,129 @@
+{
+  "id": "R3",
+  "name": "Bronze Statuette of Mercury",
+  "tier": "Mastery",
+  "teaches": "Cast bronze: one look-alike of each kind (tool, material and style).",
+  "hall": 2,
+  "display": "plinth",
+  "benches": [
+    {
+      "name": "Bronze Statuette of Mercury",
+      "mat": "bronze",
+      "style": "AUG-A",
+      "tools": [
+        "casting file"
+      ],
+      "slots": [
+        {
+          "id": "1",
+          "shape": "crown",
+          "mark": "plain"
+        },
+        {
+          "id": "2",
+          "shape": "face",
+          "mark": "eyes"
+        },
+        {
+          "id": "3",
+          "shape": "arm",
+          "mark": "plain"
+        },
+        {
+          "id": "4",
+          "shape": "body",
+          "mark": "plain"
+        },
+        {
+          "id": "5",
+          "shape": "legs",
+          "mark": "plain"
+        },
+        {
+          "id": "6",
+          "shape": "base",
+          "mark": "letters"
+        }
+      ]
+    }
+  ],
+  "shards": [
+    {
+      "id": "a",
+      "shape": "crown",
+      "mark": "plain",
+      "mat": "bronze",
+      "style": "AUG-A",
+      "tool": "casting file"
+    },
+    {
+      "id": "b",
+      "shape": "face",
+      "mark": "eyes",
+      "mat": "bronze",
+      "style": "AUG-A",
+      "tool": "casting file"
+    },
+    {
+      "id": "c",
+      "shape": "arm",
+      "mark": "plain",
+      "mat": "bronze",
+      "style": "AUG-A",
+      "tool": "casting file"
+    },
+    {
+      "id": "d",
+      "shape": "body",
+      "mark": "plain",
+      "mat": "bronze",
+      "style": "AUG-A",
+      "tool": "casting file"
+    },
+    {
+      "id": "e",
+      "shape": "legs",
+      "mark": "plain",
+      "mat": "bronze",
+      "style": "AUG-A",
+      "tool": "casting file"
+    },
+    {
+      "id": "f",
+      "shape": "base",
+      "mark": "letters",
+      "mat": "bronze",
+      "style": "AUG-A",
+      "tool": "casting file"
+    },
+    {
+      "id": "g",
+      "shape": "arm",
+      "mark": "plain",
+      "mat": "bronze",
+      "style": "AUG-A",
+      "tool": "diamond saw"
+    },
+    {
+      "id": "h",
+      "shape": "body",
+      "mark": "plain",
+      "mat": "marble",
+      "style": "AUG-A",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "i",
+      "shape": "face",
+      "mark": "eyes",
+      "mat": "bronze",
+      "style": "SEV-C",
+      "tool": "casting file"
+    }
+  ],
+  "hints": [
+    "Three shards are doubles: an arm, a body and a face.",
+    "The marble body belongs to a statue, not this bronze.",
+    "Flag shard g: that arm was cut with a diamond saw."
+  ]
+}

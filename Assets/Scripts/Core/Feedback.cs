@@ -16,7 +16,7 @@ namespace RL.Core
             ["place_fake"] = "The shape fits, but look at the tool marks: {tool}. Workshops of this era used hand tools.",
             ["wrong_shape"] = "Shard {shard} does not match slot {slot}: compare the shape and the markings.",
             ["wrong_material"] = "Wrong material: this is {mat}, the case file says {casemat}.",
-            ["wrong_style"] = "Wrong era style: this cartouche is style {style}, the case file says style {casestyle}.",
+            ["wrong_style"] = "Wrong era style: this piece is style {style}, the case file says style {casestyle}.",
             ["wrong_jar"] = "Wrong era style for this jar. Check which jar is style {style}.",
             ["wrong_tool"] = "These tool marks do not match this workshop.",
             ["flag_genuine"] = "Shard {shard} is genuine. Flagging real artifacts costs credibility.",
@@ -41,9 +41,9 @@ namespace RL.Core
         {
             switch (clue)
             {
-                case Clue.Tool: return "Tool marks: bronze, copper and iron tools leave uneven strokes. Perfectly round, identical holes come from a rotary drill; fine parallel lines come from a diamond saw. Both mean a modern forgery.";
-                case Clue.Material: return "Material: alabaster is pale and translucent, limestone is chalky, faience is glazed blue-green, granite is speckled. A shard of the wrong material belongs to another artifact.";
-                case Clue.Style: return "Era style: cartouche style A is Middle Kingdom, style B New Kingdom, style C Late Period. Same material and shape can still be the wrong dynasty.";
+                case Clue.Tool: return "Tool marks: hand tools, casting files, potters' wheels and blowpipes leave uneven, irregular traces. Perfectly round, identical holes come from a rotary drill; fine parallel lines come from a diamond saw. Both mean a modern forgery.";
+                case Clue.Material: return "Material: alabaster is pale and translucent, limestone is chalky, faience is glazed blue-green, granite is speckled. In Rome: marble is white and fine-grained, bronze green-brown, terracotta orange clay, glass see-through. A shard of the wrong material belongs to another artifact.";
+                case Clue.Style: return "Era style: cartouche style A is Middle Kingdom, style B New Kingdom, style C Late Period. In Rome, style A is Augustan, B Flavian, C Severan. Same material and shape can still be the wrong era.";
                 case Clue.Shape: return "Shape and markings: a slot accepts only the shard whose outline and decoration continue the break.";
                 default: return "";
             }
