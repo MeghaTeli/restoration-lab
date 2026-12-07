@@ -13,7 +13,13 @@ namespace RL.Tests
     {
         static readonly (int c, int r) DiggerSpawn = (3, 3), CourierSpawn = (7, 6), Entrance = (1, 13), PlayerSpawn = (3, 6);
 
-        static HallLayout Load() => HallLayout.Parse(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Halls/hall_egypt").text);
+        // Gate open: Hall II's stations are only used once its corridor is open (LoaderTests checks it is shut before).
+        static HallLayout Load()
+        {
+            var h = HallLayout.Parse(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Halls/hall_egypt").text);
+            h.GateOpen = true;
+            return h;
+        }
 
         /// <summary>Same rule as Station.StandCell: a walkable neighbour of the station's front cell.</summary>
         static (int c, int r)? Stand(bool[,] w, HallObject o, (int c, int r) from) =>
@@ -54,6 +60,18 @@ namespace RL.Tests
             }
         }
 
+        // Stage 3: in Hall II the Digger goes pit -> basin -> Roman workbench.
+        [Test] public void Digger_ReachesThePits_TheBasin_AndTheRomanBench()
+        {
+            var h = Load();
+            var w = h.Walkable();
+            AssertReach(w, DiggerSpawn, h.ByRole("dig_site"), "Digger");
+            var pit = Stand(w, h.ByRole("dig_site").First(), DiggerSpawn).Value;
+            AssertReach(w, pit, h.ByRole("basin"), "Digger (pit to basin)");
+            var basin = Stand(w, h.ByRole("basin").Single(), pit).Value;
+            AssertReach(w, basin, h.ByRole("bench").Where(o => o.C >= 14), "Digger (basin to Roman bench)");
+        }
+
         [Test] public void Courier_ReachesBench1_EveryPedestalAndTheCabinet()
         {
             var h = Load();
@@ -74,7 +92,7 @@ namespace RL.Tests
         [Test] public void Player_ReachesEveryStation()
         {
             var h = Load();
-            var roles = new[] { "crate", "bench", "bench2", "desk", "booth", "pedestal", "cabinet" };
+            var roles = new[] { "crate", "bench", "bench2", "desk", "booth", "pedestal", "cabinet", "dig_site", "basin", "tour", "plinth", "showcase" };
             AssertReach(h.Walkable(includeLocked: false), PlayerSpawn, h.Objects.Where(o => roles.Contains(o.Entry.Role)), "Player");
         }
     }

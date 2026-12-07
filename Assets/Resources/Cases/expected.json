@@ -31,6 +31,30 @@
     {
       "id": "E2",
       "solution": "a>0.1 b>0.2 c>0.3 d>0.4 e>0.5 f>1.1 g>1.3 h>1.2 i>1.4 j>1.5 k>flag l>flag m>store n>store"
+    },
+    {
+      "id": "R1",
+      "solution": "a>0.1 b>0.2 c>0.3 d>0.4 e>0.5 f>flag g>store"
+    },
+    {
+      "id": "R2",
+      "solution": "a>0.1 b>0.2 c>0.3 d>0.4 e>0.5 f>0.6 g>store h>flag i>store"
+    },
+    {
+      "id": "R3",
+      "solution": "a>0.1 b>0.2 c>0.3 d>0.4 e>0.5 f>0.6 g>flag h>store i>store"
+    },
+    {
+      "id": "R4",
+      "solution": "a>0.1 b>0.2 c>0.3 d>0.4 e>store f>flag"
+    },
+    {
+      "id": "R5",
+      "solution": "a>0.1 b>0.2 c>0.3 d>0.4 e>flag f>store g>store"
+    },
+    {
+      "id": "R6",
+      "solution": "a>0.1 b>0.2 c>0.3 d>0.4 e>0.5 f>0.6 g>flag h>flag i>store j>store k>store"
     }
   ]
 }

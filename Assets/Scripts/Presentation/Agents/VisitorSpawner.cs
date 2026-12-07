@@ -37,10 +37,10 @@ namespace RL.Presentation
         {
             w.PlaceAt((entrance.x, entrance.y));
             var targets = Station.All.OfType<PedestalStation>().ToList();
-            var displayed = Progression.PedestalOrder(Game.I.Save, Game.I.Cases).Count;
             for (int i = 0; i < 2; i++)
             {
-                var pool = targets.Where(p => p.cabinet || p.index < displayed).ToList();
+                // anything on show, in either hall (visitors walk through the corridor once Hall II is open)
+                var pool = targets.Where(p => p.cabinet || p.Shown() != null).ToList();
                 (int c, int r) goal = pool.Count > 0
                     ? pool[Random.Range(0, pool.Count)].StandCell(w.Cell)
                     : (Random.Range(6, 13), Random.Range(8, 13));

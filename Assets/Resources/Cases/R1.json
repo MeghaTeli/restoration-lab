@@ -1,0 +1,108 @@
+{
+  "id": "R1",
+  "name": "Portrait Bust of Livia",
+  "tier": "Mastery",
+  "teaches": "Rome begins: marble and the Augustan style; a forged face and a later crown.",
+  "hall": 2,
+  "display": "plinth",
+  "benches": [
+    {
+      "name": "Portrait Bust of Livia",
+      "mat": "marble",
+      "style": "AUG-A",
+      "tools": [
+        "iron chisel"
+      ],
+      "slots": [
+        {
+          "id": "1",
+          "shape": "crown",
+          "mark": "laurel"
+        },
+        {
+          "id": "2",
+          "shape": "face",
+          "mark": "eyes"
+        },
+        {
+          "id": "3",
+          "shape": "neck",
+          "mark": "plain"
+        },
+        {
+          "id": "4",
+          "shape": "chest",
+          "mark": "plain"
+        },
+        {
+          "id": "5",
+          "shape": "base",
+          "mark": "letters"
+        }
+      ]
+    }
+  ],
+  "shards": [
+    {
+      "id": "a",
+      "shape": "crown",
+      "mark": "laurel",
+      "mat": "marble",
+      "style": "AUG-A",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "b",
+      "shape": "face",
+      "mark": "eyes",
+      "mat": "marble",
+      "style": "AUG-A",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "c",
+      "shape": "neck",
+      "mark": "plain",
+      "mat": "marble",
+      "style": "AUG-A",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "d",
+      "shape": "chest",
+      "mark": "plain",
+      "mat": "marble",
+      "style": "AUG-A",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "e",
+      "shape": "base",
+      "mark": "letters",
+      "mat": "marble",
+      "style": "AUG-A",
+      "tool": "iron chisel"
+    },
+    {
+      "id": "f",
+      "shape": "face",
+      "mark": "eyes",
+      "mat": "marble",
+      "style": "AUG-A",
+      "tool": "diamond saw"
+    },
+    {
+      "id": "g",
+      "shape": "crown",
+      "mark": "laurel",
+      "mat": "marble",
+      "style": "FLA-B",
+      "tool": "iron chisel"
+    }
+  ],
+  "hints": [
+    "Two faces and two laurel crowns came in the crate.",
+    "One crown is carved in the later Flavian style.",
+    "Flag shard f: a diamond saw cut that face."
+  ]
+}

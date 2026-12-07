@@ -112,6 +112,8 @@ def main(layout, kenney, out, outside=None):
             items.append((y, -1 if section == "ground" else 1, x, y, load(kenney, "Art:" + name, "N")))
     for r, row in enumerate(d["floor"]):
         for c, ch in enumerate(row):
+            if ch == "_":          # no floor: the desert between the halls
+                continue
             x, y = cell_bottom(c, r)
             sprite, tint = d["tiles"][ch]
             items.append((y, 0, x, y, tinted(load(kenney, sprite, "N"), tint)))
@@ -149,18 +151,23 @@ def main(layout, kenney, out, outside=None):
                 cx, cy = (c + (L["w"] - 1) / 2 - (r + (L["h"] - 1) / 2)) * 0.5, -(c + (L["w"] - 1) / 2 + r + (L["h"] - 1) / 2) * 0.25
                 # centre pivot: shift so the image centre lands on (cx, cy); layer 0.5 = above floor, below props
                 items.append((cy + 0.5 + 1000, 0.5, cx, cy - pad.height / 2 / PPU, tint, pad.width))
-    n = len(d["floor"])
+    fl = d["floor"]
     rs, rf = d["walls"]["right"]
     ls, lf = d["walls"]["left"]
-    for c in range(n):  # back-right wall: outside row r = -1
-        x, y = cell_bottom(c, -1)
-        items.append((y, 1, x, y, load(kenney, rs, rf)))
-    for r in range(n):  # back-left wall: outside column c = -1
-        x, y = cell_bottom(-1, r)
-        items.append((y, 1, x, y, load(kenney, ls, lf)))
-    pad = 9 if outside else 0          # extra cells of view on each side when the desert is drawn
-    W, H = int((n + 1 + 2 * pad) * PPU) + 64, int((n + 2 + 2 * pad) * PPU * 0.5) + 512
-    ox, oy = W // 2, 400 + int(pad * PPU * 0.5)
+    for c in range(len(fl[0])):  # back-right wall: outside row r = -1, wherever row 0 has floor
+        if fl[0][c] != "_":
+            x, y = cell_bottom(c, -1)
+            items.append((y, 1, x, y, load(kenney, rs, rf)))
+    for r in range(len(fl)):  # back-left wall: outside column c = -1
+        if fl[r][0] != "_":
+            x, y = cell_bottom(-1, r)
+            items.append((y, 1, x, y, load(kenney, ls, lf)))
+    # canvas: the museum floor plus a few cells of desert round it
+    pad = 9 if outside else 1
+    xs = [(c - r) * 0.5 for c in (-pad, len(fl[0]) + pad) for r in (-pad, len(fl) + pad)]
+    ys = [-(c + r) * 0.25 for c in (-pad, len(fl[0]) + pad) for r in (-pad, len(fl) + pad)]
+    W, H = int((max(xs) - min(xs)) * PPU) + 64, int((max(ys) - min(ys)) * PPU) + 512
+    ox, oy = int(-min(xs) * PPU) + 32, int(max(ys) * PPU) + 480
     img = Image.new("RGBA", (W, H), (233, 211, 166, 255) if outside else (58, 44, 36, 255))
     rank = {-1: 0, 0: 1, 0.5: 2, 1: 3}
     items.sort(key=lambda t: (rank[t[1]], -t[0]))

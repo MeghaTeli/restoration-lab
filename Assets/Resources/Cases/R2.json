@@ -1,0 +1,129 @@
+{
+  "id": "R2",
+  "name": "Wine Amphora",
+  "tier": "Mastery",
+  "teaches": "Terracotta from the potter's wheel; a stray from another jar and a glass shard in the crate.",
+  "hall": 2,
+  "display": "plinth",
+  "benches": [
+    {
+      "name": "Wine Amphora",
+      "mat": "terracotta",
+      "style": "FLA-B",
+      "tools": [
+        "potter's wheel"
+      ],
+      "slots": [
+        {
+          "id": "1",
+          "shape": "rim",
+          "mark": "plain"
+        },
+        {
+          "id": "2",
+          "shape": "neck",
+          "mark": "letters"
+        },
+        {
+          "id": "3",
+          "shape": "handle",
+          "mark": "plain"
+        },
+        {
+          "id": "4",
+          "shape": "shoulder",
+          "mark": "plain"
+        },
+        {
+          "id": "5",
+          "shape": "belly",
+          "mark": "plain"
+        },
+        {
+          "id": "6",
+          "shape": "foot",
+          "mark": "plain"
+        }
+      ]
+    }
+  ],
+  "shards": [
+    {
+      "id": "a",
+      "shape": "rim",
+      "mark": "plain",
+      "mat": "terracotta",
+      "style": "FLA-B",
+      "tool": "potter's wheel"
+    },
+    {
+      "id": "b",
+      "shape": "neck",
+      "mark": "letters",
+      "mat": "terracotta",
+      "style": "FLA-B",
+      "tool": "potter's wheel"
+    },
+    {
+      "id": "c",
+      "shape": "handle",
+      "mark": "plain",
+      "mat": "terracotta",
+      "style": "FLA-B",
+      "tool": "potter's wheel"
+    },
+    {
+      "id": "d",
+      "shape": "shoulder",
+      "mark": "plain",
+      "mat": "terracotta",
+      "style": "FLA-B",
+      "tool": "potter's wheel"
+    },
+    {
+      "id": "e",
+      "shape": "belly",
+      "mark": "plain",
+      "mat": "terracotta",
+      "style": "FLA-B",
+      "tool": "potter's wheel"
+    },
+    {
+      "id": "f",
+      "shape": "foot",
+      "mark": "plain",
+      "mat": "terracotta",
+      "style": "FLA-B",
+      "tool": "potter's wheel"
+    },
+    {
+      "id": "g",
+      "shape": "handle",
+      "mark": "plain",
+      "mat": "terracotta",
+      "style": "SEV-C",
+      "tool": "potter's wheel"
+    },
+    {
+      "id": "h",
+      "shape": "foot",
+      "mark": "plain",
+      "mat": "terracotta",
+      "style": "FLA-B",
+      "tool": "rotary drill"
+    },
+    {
+      "id": "i",
+      "shape": "belly",
+      "mark": "plain",
+      "mat": "glass",
+      "style": "FLA-B",
+      "tool": "blowpipe"
+    }
+  ],
+  "hints": [
+    "Two handles, two feet and two bellies: check each pair.",
+    "One handle is Severan, and one belly piece is glass, not clay.",
+    "Flag shard h: modern drill holes in the foot."
+  ]
+}

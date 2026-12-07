@@ -99,19 +99,31 @@ namespace RL.Presentation
         public int DisplayedCount => Save.displayed.Count;
         public int Capacity => Balance.SatchelCapacity(Save.unlocks);
         public bool CarryingArtifact => Save.carriedArtifact.Count > 0;
-        public bool HandsFree => Save.carriedShards == 0 && !CarryingArtifact;
+        /// <summary>Shards in the satchel, clean and dirty (the capacity counts both).</summary>
+        public int Carried => Excavation.Carried(Save);
+        public bool HandsFree => Carried == 0 && !CarryingArtifact;
+        /// <summary>Shards in the satchel that no bench can take right now (the case already has all it needs, or
+        /// there is no case): they go back to storage when you pick up an artifact, so they never block you.</summary>
+        public bool SpareShards => Carried > 0 && (ActiveCase == null || ShardsDelivered >= ShardsRequired);
+        public bool CanTakeArtifact => !CarryingArtifact && (Carried == 0 || SpareShards);
         public int ShardsDelivered => Save.active?.shardsDelivered ?? 0;
         public int ShardsRequired => ActiveCase?.Shards.Count ?? 0;
         public bool CaseOpenable => ActiveCase != null && ShardsDelivered >= ShardsRequired && !Progression.NeedsBench2(ActiveCase, Save);
         public bool Has(string unlock) => Save.Has(unlock) || Save.settings.reviewerUnlock;
         public string NextPedestalArtifactType => CarryingArtifact ? Cases[Save.carriedArtifact[0]].Display : null;
         public int PedestalsFilled => Progression.PedestalOrder(Save, Cases).Count;
+        /// <summary>Hall of a case or artifact id (1 if unknown).</summary>
+        public int HallOf(string caseId) => caseId != null && Cases.TryGetValue(caseId, out var c) ? c.Hall : 1;
+        /// <summary>The hall the next thing to do is in: the carried artifact, then one waiting on a bench, then the case.</summary>
+        public int WorkHall => CarryingArtifact ? HallOf(Save.carriedArtifact[0])
+                             : Save.waiting.Count > 0 ? HallOf(Save.waiting[0])
+                             : ActiveCase != null ? ActiveCase.Hall : Progression.CurrentHall(Save, Cases);
 
         // ------------------------------------------------------------------ shards
         public void TakeShards(Vector3 at)
         {
             if (CarryingArtifact) { Say("Your hands are full with an artifact. Take it to the hall first."); return; }
-            int room = Capacity - Save.carriedShards;
+            int room = Capacity - Carried;
             if (room <= 0) { Say("Your satchel is full (" + Capacity + "). Upgrade it in Staff & Upgrades."); return; }
             int n = Math.Min(room, Balance.ShardsPerCrateVisit);
             Save.carriedShards += n;
@@ -120,7 +132,35 @@ namespace RL.Presentation
             Changed?.Invoke();
         }
 
-        /// <summary>Put carried shards into the bench pool. Returns how many were delivered.</summary>
+        /// <summary>One trowel stroke at a dig pit in the yard (Hall II). strokes is that pit's progress.
+        /// Returns the dirty shards found, 0 until the find.</summary>
+        public int DigShards(ref int strokes, Vector3 at)
+        {
+            if (CarryingArtifact) { Say("Your hands are full with an artifact. Take it to the hall first."); return 0; }
+            if (Carried >= Capacity) { Say("Your satchel is full (" + Capacity + "). Wash the shards at the basin and lay them out."); return 0; }
+            int n = Excavation.Dig(Save, ref strokes, Capacity);
+            AudioManager.Play("dig");
+            if (n > 0)
+            {
+                AudioManager.Play("pickup");
+                Pop?.Invoke(at, "+" + n + " muddy shard" + (n == 1 ? "" : "s"), Palette.Hex("C9955E"));
+            }
+            Changed?.Invoke();
+            return n;
+        }
+
+        /// <summary>Wash every dirty shard at the basin. Returns how many.</summary>
+        public int WashShards(Vector3 at)
+        {
+            int n = Excavation.Wash(Save);
+            if (n == 0) return 0;
+            AudioManager.Play("splash");
+            Pop?.Invoke(at, n + " clean", Palette.Teal);
+            Changed?.Invoke();
+            return n;
+        }
+
+        /// <summary>Put carried (clean) shards into the bench pool. Returns how many were delivered.</summary>
         public int DeliverShards(Vector3 at)
         {
             if (ActiveCase == null || Save.carriedShards == 0) return 0;
@@ -146,7 +186,7 @@ namespace RL.Presentation
         // ------------------------------------------------------------------ case actions
         void EnsureActiveCase()
         {
-            string next = Progression.NextCase(Catalog, Save);
+            string next = Progression.NextCase(Catalog, Save, Cases);
             if (next == null) { ActiveCase = null; ActiveState = null; Save.active = null; return; }
             if (Save.active == null || Save.active.caseId != next) Save.active = new ActiveCaseSave { caseId = next };
             ActiveCase = Cases[next];
@@ -246,7 +286,8 @@ namespace RL.Presentation
         public bool PickUpArtifact()
         {
             if (Save.waiting.Count == 0) return false;
-            if (!HandsFree) { Say("Put your shards on the bench before carrying an artifact."); return false; }
+            if (!CanTakeArtifact) { Say("Put your shards on the bench before carrying an artifact."); return false; }
+            if (SpareShards) { Say(Carried + " spare shards go back to storage."); Save.carriedShards = 0; Save.carriedDirty = 0; }
             Save.carriedArtifact.Add(Save.waiting[0]);
             Save.waiting.RemoveAt(0);
             AudioManager.Play("pickup");
@@ -260,7 +301,7 @@ namespace RL.Presentation
             if (!Cases.TryGetValue(artifactId, out var c)) return false;
             if (!fromCourier) Save.carriedArtifact.Clear(); else Save.waiting.Remove(artifactId);
             Save.displayed.Add(artifactId);
-            Save.tutorialDone = true;          // first display ends the onboarding hints (Day 23)
+            Onboarding.MarkToured(Save, c.Hall);   // the first display in a hall ends that hall's guide
             int q = Save.cases.TryGetValue(artifactId, out var rec) ? rec.quality : 1;
             float gain = Balance.RatingForDisplay(q);
             Save.rating = Balance.ClampRating(Save.rating + gain);
@@ -269,9 +310,25 @@ namespace RL.Presentation
             CheckCurator();
             Changed?.Invoke();
             Persist();
-            if (Progression.NextCase(Catalog, Save) == null && Save.waiting.Count == 0 && !CarryingArtifact)
-                Say("Hall I is complete. Thank you, Conservator. Hall II (Rome) is in preparation.");
+            bool hallDone = Progression.HallComplete(c.Hall, Save, Cases);
+            if (ActiveCase == null) EnsureActiveCase();        // finishing a hall opens the next one's cases
+            if (hallDone && ActiveCase == null && Save.waiting.Count == 0 && !CarryingArtifact)
+                Say("Every hall is restored. Thank you, Conservator: the whole museum is open to the world.");
+            else if (hallDone && c.Hall >= 2)
+                Say("Hall II is fully restored. Rome lives again!");
+            if (hallDone) Changed?.Invoke();
             return true;
+        }
+
+        /// <summary>Night tour tips and the end bonus (TourStation does the walking).</summary>
+        public void TourPays(int coins, float rating, Vector3 at)
+        {
+            if (coins <= 0 && rating <= 0f) return;
+            Save.coins += coins;
+            if (rating > 0f) Save.rating = Balance.ClampRating(Save.rating + rating);
+            AudioManager.Play("coin");
+            Pop?.Invoke(at, "+" + coins + (rating > 0f ? "  Rating +" + rating.ToString("0.0") : ""), Palette.Gold);
+            Changed?.Invoke();
         }
 
         // ------------------------------------------------------------------ economy

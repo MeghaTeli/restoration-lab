@@ -18,9 +18,13 @@ namespace RL.Presentation
             if (_current != null) Object.Destroy(_current.gameObject);
             _current = null;
             InputReader.Blocked = CaseSheet.IsOpen;
+            if (Game.I != null) Game.I.Persist();      // settings sliders survive a crash or a forced close (QA AU-03)
         }
 
         public static bool IsOpen => _current != null;
+
+        /// <summary>Autopilot acknowledges whatever panel is open (title, case restored, welcome back).</summary>
+        public static void CloseForAutopilot() { AudioManager.Play("panel_close"); AudioManager.HallMusic(); CloseCurrent(); }
 
         static void CloseButton(Transform card)
         {
@@ -84,8 +88,8 @@ namespace RL.Presentation
             var c = Modal("Restoration Lab", closable: false);
             Para(c, "Rebuild ancient artifacts, spot the forgeries, run a world-class museum.", 34, UIFactory.Serif);
             Para(c, "<b>How to play</b>\n• Pick up shards at the Dig Intake.\n• Carry them to the bench and open the case.\n• Read the clues: place genuine shards, flag forgeries, store the rest.\n• Carry the finished artifact to the glowing pedestal.\n• Collect ticket money at the entrance and unlock upgrades.", 30);
-            Para(c, Application.isMobilePlatform ? "Drag on the left to move. Tap the big button to act." : "Move with WASD or the arrow keys. Act with Space or E. Scroll the mouse wheel to zoom.", 28, null, Palette.Muted);
-            Row(c, Game.I.Save.cases.Count > 0 ? "Continue" : "Begin", Palette.Teal, Color.white, () => { AudioManager.Play("panel_close"); CloseCurrent(); }, 130);
+            Para(c, Application.isMobilePlatform ? "Drag on the left to move. Tap the big button to act." : "Move with WASD or the arrow keys. Act with Space or E. Scroll the mouse wheel to zoom.\nF5: autopilot, watch the game play itself. F6: play faster. F7: next time of day.", 28, null, Palette.Muted);
+            Row(c, Game.I.Save.cases.Count > 0 ? "Continue" : "Begin", Palette.Teal, Color.white, () => { AudioManager.Play("panel_close"); AudioManager.HallMusic(); CloseCurrent(); }, 130);
             Row(c, "Credits", Palette.Sand, Palette.Ink, ShowCredits);
         }
 
@@ -110,7 +114,7 @@ namespace RL.Presentation
                 var def = g.Cases[id];
                 string state = g.Save.cases.TryGetValue(id, out var rec) && rec.done ? new string('*', rec.quality) + new string('-', 3 - rec.quality)
                              : g.ActiveCase != null && g.ActiveCase.Id == id ? "in progress" : "locked";
-                Para(c, $"{id}  {def.Name}  <color=#8A6A4A>{def.Tier} · {state}</color>", 28);
+                Para(c, $"{id}  {def.Name}  <color=#8A6A4A>{(def.Hall >= 2 ? "Rome" : "Egypt")} · {def.Tier} · {state}</color>", 28);
             }
             Para(c, $"<b>Record</b>\nForgeries caught: {g.Save.forgeriesCaught}   Research notes: {g.Save.researchNotes}   Perfect cases: {g.Save.perfectCases}", 28);
         }
@@ -228,7 +232,9 @@ namespace RL.Presentation
                                           () => { AudioManager.Play("panel_close"); CloseCurrent(); }, 30);
             go.GetComponent<RectTransform>().Place(0, 0, 1, 0, 30, 84, 30, -188);
             string next = g.Catalog.FirstOrDefault(id => id != c.Id && !(g.Save.cases.TryGetValue(id, out var r) && r.done));
-            string nextText = next != null ? "Next: " + g.Cases[next].Name + " · carry this one to the glowing pedestal" : "Every case is restored. Carry it to the glowing pedestal.";
+            string nextText = next == null ? "Every case is restored. Carry it to the glowing display."
+                : g.Cases[next].Hall > c.Hall ? $"Display every Hall {(c.Hall == 1 ? "I" : "II")} artifact to open the next hall. Carry this one to the glowing display."
+                : "Next: " + g.Cases[next].Name + " · carry this one to the glowing display";
             UIFactory.Label(card, "Next", nextText, 22, Palette.Muted, null, TextAnchor.MiddleCenter).rectTransform.Place(0, 0, 1, 0, 30, 24, 30, -72);
         }
 
