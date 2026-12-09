@@ -1,0 +1,7 @@
+<!-- Day 24: code stripping (Medium) for smaller builds. The game's own assemblies are kept whole: the save file
+     (SaveData) and the case files are read with Newtonsoft.Json through reflection, which the stripper cannot see.
+     Newtonsoft's package brings its own link.xml for itself. -->
+<linker>
+  <assembly fullname="RL.Core" preserve="all"/>
+  <assembly fullname="RL.Presentation" preserve="all"/>
+</linker>

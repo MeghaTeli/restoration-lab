@@ -13,14 +13,15 @@ namespace RL.Presentation
         int _strokes;          // progress towards the next find at this pit (not saved: a find is only a few presses)
         bool _shaking;
 
-        bool ForThisHall => G.ActiveCase != null && G.ActiveCase.Hall == hall;
+        bool StoryHere => G.ActiveCase != null && G.ActiveCase.Hall == hall;
+        bool ForThisHall => StoryHere || G.CommissionsAt(hall);    // a finished hall digs for its commissions
 
         public override Verb CurrentVerb()
         {
-            if (G.ActiveCase == null) return new Verb("Nothing to dig for", false);
-            if (!ForThisHall) return new Verb("Egyptian shards: Hall I crates", false);
-            if (G.ShardsDelivered + G.Carried >= G.ShardsRequired) return new Verb("Enough shards dug", false);
-            if (G.CarryingArtifact) return new Verb("Hands full", false);
+            if (!ForThisHall) return G.ActiveCase == null ? new Verb("Nothing to dig for", false) : new Verb("Egyptian shards: Hall I crates", false);
+            if (StoryHere && G.ShardsDelivered + G.Carried >= G.ShardsRequired) return new Verb("Enough shards dug", false);
+            if (!StoryHere && G.Carried >= Balance.CommissionShards - G.WorkshopAt(hall).shards) return new Verb("Enough shards dug", false);
+            if (G.TrayFull) return new Verb("Hands full", false);
             if (G.Carried >= G.Capacity) return new Verb("Satchel full", false);
             return new Verb(_strokes > 0 ? $"Dig {_strokes + 1}/{Balance.DigStrokesPerFind}" : "Dig");
         }

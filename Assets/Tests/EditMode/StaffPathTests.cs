@@ -44,7 +44,8 @@ namespace RL.Tests
         [Test] public void Spawns_AreOnWalkableCells()
         {
             var w = Load().Walkable(includeLocked: true);
-            foreach (var (c, r) in new[] { DiggerSpawn, CourierSpawn, Entrance, PlayerSpawn })
+            // the restorers at the two benches and the two cleaners (SceneBuilder) start on free cells too
+            foreach (var (c, r) in new[] { DiggerSpawn, CourierSpawn, Entrance, PlayerSpawn, (7, 2), (27, 2), (5, 12), (20, 9) })
                 Assert.IsTrue(w[c, r], $"spawn {c},{r} is blocked");
         }
 

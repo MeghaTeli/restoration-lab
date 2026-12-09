@@ -38,7 +38,7 @@ namespace RL.Presentation
         /// <summary>The artifact on show here, or null.</summary>
         public string Shown()
         {
-            var list = Progression.DisplayOrder(G.Save, G.Cases, Group);
+            var list = G.DisplayOrder(Group);
             if (cabinet) return list.Count > 0 ? list[list.Count - 1] : null;
             return index < list.Count ? list[index] : null;
         }
@@ -47,7 +47,7 @@ namespace RL.Presentation
         public bool Accepts(string artifactId)
         {
             if (artifactId == null || !G.Cases.TryGetValue(artifactId, out var c) || c.Display != Group) return false;
-            return cabinet || index == Progression.DisplayOrder(G.Save, G.Cases, Group).Count;
+            return cabinet || index == G.DisplayOrder(Group).Count;
         }
 
         public bool IsTarget() => G.CarryingArtifact && Accepts(G.Save.carriedArtifact[0]);

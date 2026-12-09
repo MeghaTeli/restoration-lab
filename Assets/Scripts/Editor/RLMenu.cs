@@ -99,16 +99,57 @@ namespace RL.EditorTools
         [MenuItem("Restoration Lab/Build Windows", priority = 42)]
         public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "Builds/Windows/RestorationLab.exe");
 
-        static void Build(BuildTarget target, string path)
+        /// <summary>Day 24: a Development build, so the F3 performance panel can read GC, batch and memory counters
+        /// outside the Editor. Do not ship this one.</summary>
+        [MenuItem("Restoration Lab/Build Windows (Development, for F3)", priority = 43)]
+        public static void BuildWindowsDev() => Build(BuildTarget.StandaloneWindows64, "Builds/WindowsDev/RestorationLab.exe", BuildOptions.Development);
+
+        static void Build(BuildTarget target, string path, BuildOptions options = BuildOptions.None)
         {
             if (!File.Exists(ScenePath)) { EditorUtility.DisplayDialog("Restoration Lab", "Build the game scene first (menu step 2).", "OK"); return; }
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
             AtlasBuilder.Build();   // pack sprites first (Day 18), so the build ships the atlases
+            // Day 24: strip unused engine and library code (the game's own code is kept by Assets/link.xml)
+            PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Standalone, ManagedStrippingLevel.Medium);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath }, locationPathName = path, target = target, options = BuildOptions.None
+                scenes = new[] { ScenePath }, locationPathName = path, target = target, options = options
             });
             Debug.Log($"Build {target}: {report.summary.result}, {report.summary.totalSize / (1024 * 1024)} MB, {report.summary.totalErrors} errors -> {path}");
+            WriteSizeReport(report, path);
+            if (target == BuildTarget.StandaloneWindows64 && report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            {
+                // Day 27: double-click this for a blind playtest session (writes playtest_<date>.txt in the save folder)
+                string exe = Path.GetFileName(path);
+                File.WriteAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".", "Start playtest.bat"),
+                    "@echo off\r\nrem Restoration Lab blind playtest: the game writes playtest_<date>.txt in its save folder.\r\n"
+                    + $"start \"\" \"%~dp0{exe}\" -playtest\r\n");
+            }
+        }
+
+        /// <summary>Day 24: size_report.txt next to the build: total size, the folder on disk, and the 40 biggest
+        /// assets in it, so you fix the biggest item first.</summary>
+        static void WriteSizeReport(UnityEditor.Build.Reporting.BuildReport report, string path)
+        {
+            try
+            {
+                var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+                long onDisk = Directory.GetFiles(dir, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
+                var assets = report.packedAssets.SelectMany(p => p.contents)
+                    .GroupBy(c => c.sourceAssetPath)
+                    .Select(g => (path: g.Key, size: g.Sum(c => (long)c.packedSize)))
+                    .OrderByDescending(a => a.size).Take(40);
+                var lines = new System.Collections.Generic.List<string>
+                {
+                    $"Build {report.summary.platform} {report.summary.result} {System.DateTime.Now:yyyy-MM-dd HH:mm}",
+                    $"Unity's total: {report.summary.totalSize / (1024f * 1024f):0.0} MB; folder on disk: {onDisk / (1024f * 1024f):0.0} MB",
+                    "", "Biggest assets (packed size):"
+                };
+                lines.AddRange(assets.Select(a => $"{a.size / 1024f,9:0} KB  {a.path}"));
+                File.WriteAllLines(Path.Combine(dir, "size_report.txt"), lines);
+                Debug.Log("Size report: " + Path.Combine(dir, "size_report.txt"));
+            }
+            catch (System.Exception e) { Debug.LogWarning("Size report: " + e.Message); }
         }
     }
 }
