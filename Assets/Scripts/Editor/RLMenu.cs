@@ -13,6 +13,8 @@ namespace RL.EditorTools
     public static class RLMenu
     {
         public const string ScenePath = "Assets/Scenes/Hall_Egypt.unity";
+        /// <summary>Day 28: the release version. Every build stamps it (Settings shows it, bug reports quote it).</summary>
+        public const string Version = "1.0.0";
 
         [MenuItem("Restoration Lab/1. Set Up Project", priority = 1)]
         public static void SetUpProject()
@@ -23,6 +25,7 @@ namespace RL.EditorTools
             // Windows desktop and laptop, landscape. The company name also names the save's registry key.
             PlayerSettings.companyName = "Megha Teli";
             PlayerSettings.productName = "Restoration Lab";
+            PlayerSettings.bundleVersion = Version;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;   // borderless, at the screen's own resolution
             PlayerSettings.defaultIsNativeResolution = true;
@@ -109,6 +112,7 @@ namespace RL.EditorTools
             if (!File.Exists(ScenePath)) { EditorUtility.DisplayDialog("Restoration Lab", "Build the game scene first (menu step 2).", "OK"); return; }
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
             AtlasBuilder.Build();   // pack sprites first (Day 18), so the build ships the atlases
+            PlayerSettings.bundleVersion = Version;
             // Day 24: strip unused engine and library code (the game's own code is kept by Assets/link.xml)
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Standalone, ManagedStrippingLevel.Medium);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
