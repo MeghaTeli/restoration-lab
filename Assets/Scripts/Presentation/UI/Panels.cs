@@ -380,14 +380,15 @@ namespace RL.Presentation
         public static void ShowControls()
         {
             var c = Modal("Controls");
-            string[,] keys =
+            var keys = new System.Collections.Generic.List<(string key, string what)>
             {
-                { "WASD / arrow keys", "Walk" }, { "Space or E", "Use the station in front of you" },
-                { "Mouse wheel", "Zoom in and out" }, { "F3", "Performance panel" }, { "F5", "Autopilot on / off" },
-                { "F6", "Autopilot speed: 1x, 2x, 4x" }, { "F7", "Skip to the next time of day" },
-                { "Case sheet", "Drag a shard onto a gap, or click the shard and then the gap" },
+                ("WASD / arrow keys", "Walk"), ("Space or E", "Use the station in front of you"),
+                ("Mouse wheel", "Zoom in and out"), ("F3", "Performance panel"), ("F5", "Autopilot on / off"),
+                ("F6", "Autopilot speed: 1x, 2x, 4x"), ("F12", "Screenshot (saved to Pictures\\Restoration Lab)"),
+                ("Case sheet", "Drag a shard onto a gap, or click the shard and then the gap"),
             };
-            for (int i = 0; i < keys.GetLength(0); i++) InfoRow(c, null, keys[i, 0], keys[i, 1], null, null);
+            if (Debug.isDebugBuild) keys.Insert(6, ("F7", "Skip to the next time of day (testing only)"));   // #16
+            foreach (var (key, what) in keys) InfoRow(c, null, key, what, null, null);
             Row(c, "Back to settings", Palette.Sand, Palette.Ink, ShowSettings, 76);
         }
 
