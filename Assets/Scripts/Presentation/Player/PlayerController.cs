@@ -32,8 +32,8 @@ namespace RL.Presentation
         void Update()
         {
             _move = Autopilot.On ? Autopilot.I.Move : InputReader.Move();
-            if (body != null) { body.Velocity = _move; body.Carrying = Game.I.Carried > 0 || Game.I.CarryingArtifact; }
-            if (stack != null) stack.Show(Game.I.Carried, Game.I.CarryingArtifact ? Game.I.Save.carriedArtifact[0] : null, Game.I.Save.carriedDirty);
+            if (body != null) { body.Velocity = _move; body.Carrying = Game.I.Carried > 0 || Game.I.TrayFull; }
+            if (stack != null) stack.Show(Game.I.Carried, Game.I.OnTray, Game.I.Save.carriedDirty);
 
             Nearest = FindNearest();
             if (InputReader.ActionPressed() && Nearest != null)
@@ -51,18 +51,21 @@ namespace RL.Presentation
 
         void FixedUpdate() => _rb.linearVelocity = _move * speed;
 
+        /// <summary>The nearest usable station in reach. Litter only counts when nothing else is in reach, so a
+        /// crumpled ticket by the bench never takes the action button away from the bench.</summary>
         Station FindNearest()
         {
-            Station best = null; float bestD = float.MaxValue;
+            Station best = null, litter = null; float bestD = float.MaxValue, litterD = float.MaxValue;
             Vector2 p = transform.position;
             foreach (var s in Station.All)
             {
                 float d = s.CellDistance(p);
-                if (d > s.reach || d >= bestD) continue;
-                if (s.CurrentVerb().IsNone) continue;
+                if (d > s.reach) continue;
+                if (s is LitterStation) { if (d < litterD) { litter = s; litterD = d; } continue; }
+                if (d >= bestD || s.CurrentVerb().IsNone) continue;
                 best = s; bestD = d;
             }
-            return best;
+            return best ?? litter;
         }
     }
 }

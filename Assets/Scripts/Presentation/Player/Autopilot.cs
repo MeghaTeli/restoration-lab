@@ -28,7 +28,7 @@ namespace RL.Presentation
         List<Vector3> _path = new List<Vector3>();
         int _next;
         Vector3 _lastPos; float _stuck;
-        GameObject _pill; Text _pillText;
+        GameObject _pill; Text _pillText; int _pillSpeed = -1;
 
         void Awake() => I = this;
 
@@ -77,6 +77,7 @@ namespace RL.Presentation
             var s = g.Save;
             if (TourStation.Active != null) return TourStation.NextStop;     // a tour under way: walk the group round
             if (g.CarryingArtifact) return Station.All.OfType<PedestalStation>().FirstOrDefault(p => p.IsTarget());
+            if (g.CarryingPiece) return Station.All.OfType<BoothStation>().FirstOrDefault();   // sell the commission
             var lantern = Station.All.OfType<TourStation>().FirstOrDefault(t => t.Ready);
             if (lantern != null) return lantern;                             // after dark, once a night
             // work happens in the hall the case (or the finished artifact) belongs to
@@ -98,7 +99,7 @@ namespace RL.Presentation
                 return Booth(g);
             }
             if (s.ticketsWaiting >= 6 && g.HandsFree) return Booth(g);
-            if (g.ActiveCase == null) return Booth(g);
+            if (g.ActiveCase == null) return Endless(g) ?? Booth(g) ?? Litter();
             if (g.CaseOpenable) return bench1;
             int need = g.ShardsRequired - g.ShardsDelivered;
             if (g.Carried >= need || g.Carried >= g.Capacity) return s.carriedDirty > 0 ? Basin(g) : bench1;
@@ -113,10 +114,37 @@ namespace RL.Presentation
 
         static Station Booth(Game g) => g.Save.ticketsWaiting > 0 ? Station.All.OfType<BoothStation>().FirstOrDefault() : null;
 
+        Station Litter() => LitterManager.Nearest(transform.position, this);
+
+        /// <summary>Every hall restored: keep the workshops going (commissions), like a player would.</summary>
+        Station Endless(Game g)
+        {
+            var s = g.Save;
+            foreach (int h in new[] { 1, 2 })
+            {
+                if (!g.CommissionsAt(h)) continue;
+                var w = g.WorkshopAt(h);
+                var bench = Station.In<BenchStation>(h, b => b.benchIndex == 0);
+                if (w.ready.Count > 0 && !g.TrayFull && g.Carried == 0) return bench;
+                if (!Workshop.NeedsShards(w) && !Workshop.CanWork(w)) continue;      // shelf full: wait for the Courier
+                int still = Balance.CommissionShards - w.shards;
+                if (Workshop.NeedsShards(w))
+                {
+                    if (s.carriedDirty > 0 && (g.Carried >= still || g.Carried >= g.Capacity)) return Station.In<BasinStation>(h);
+                    if (s.carriedShards > 0 && s.carriedDirty == 0) return bench;
+                    var p0 = (Vector2)transform.position;
+                    if (Excavation.Dug(h)) return Station.All.OfType<DigStation>().Where(d => d.hall == h).OrderBy(d => d.CellDistance(p0)).FirstOrDefault();
+                    return Station.All.OfType<CrateStation>().Where(c => c.hall == h).OrderBy(c => c.CellDistance(p0)).FirstOrDefault();
+                }
+                if (!g.Has("restorer" + h)) return bench;                          // restore it by hand
+            }
+            return null;
+        }
+
         /// <summary>When an upgrade is affordable and the hands are free, walk to the desk and buy it.</summary>
         bool TryBuyAtDesk(Game g)
         {
-            if (!g.HandsFree || NextUpgrade(g) == null) return false;
+            if (!g.HandsFree || (NextUpgrade(g) == null && NextTraining(g) == null)) return false;
             var desk = Station.All.OfType<DeskStation>().FirstOrDefault();
             if (desk == null) return false;
             if (desk != _goal) { _goal = desk; Plan(); }
@@ -129,7 +157,27 @@ namespace RL.Presentation
         static UnlockDef NextUpgrade(Game g) =>
             Balance.Unlocks.Where(u => u.Id != "bench2" || (g.ActiveCase != null && g.ActiveCase.IsTwin)).FirstOrDefault(g.CanBuy);
 
-        static void BuyBest(Game g) { var u = NextUpgrade(g); if (u != null) g.Buy(u.Id); }
+        static void BuyBest(Game g)
+        {
+            var u = NextUpgrade(g);
+            if (u != null) { g.Buy(u.Id); return; }
+            var role = NextTraining(g);
+            if (role != null) g.TrainStaff(role);
+        }
+
+        /// <summary>Once everything is hired, train the cheapest role (keeping a reserve of coins).</summary>
+        static string NextTraining(Game g)
+        {
+            if (Balance.Unlocks.Any(u => !g.Save.Has(u.Id) && g.HallReady(u))) return null;
+            string best = null; int bestCost = int.MaxValue;
+            foreach (var role in new[] { "digger", "courier", "clerk", "cleaner", "restorer" })
+            {
+                if (Staffing.Hired(g.Save, role) == 0) continue;
+                int cost = Balance.TrainCost(role, Staffing.Level(g.Save, role));
+                if (cost > 0 && cost < bestCost) { best = role; bestCost = cost; }
+            }
+            return best != null && g.Save.coins >= bestCost * 2 ? best : null;
+        }
 
         // ------------------------------------------------------------------ walking the grid
         void Plan()
@@ -170,7 +218,7 @@ namespace RL.Presentation
             }
             if (_pill == null) return;
             _pill.SetActive(_on);
-            if (_on) _pillText.text = $"AUTOPILOT · {Speeds[_speed]:0}x   ·   F5 stop   ·   F6 speed";
+            if (_on && _pillSpeed != _speed) { _pillSpeed = _speed; _pillText.text = $"AUTOPILOT · {Speeds[_speed]:0}x   ·   F5 stop   ·   F6 speed"; }
         }
     }
 }

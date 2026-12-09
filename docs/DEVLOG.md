@@ -346,3 +346,84 @@ The hall stays exactly as the v3 pack left it; only the interface changed.
   clear of desert props by `make_outside.py`. Sounds: `dig.wav` and `splash.wav` from `Tools/audio/make_sfx.py`.
 - Tests: `StageThreeTests` (digging, washing, old saves, the Roman guide, tour stops and pay) and a Digger path test
   pit -> basin -> Roman bench; the player can reach every station including the new ones.
+
+## Performance and build size (guide Day 24, adapted for Windows)
+
+The guide's Day 24 is about an Android phone, WebGL and a Play Store signing key; the game is for Windows, so the
+same idea is applied there: measure first, then fix the biggest item. Checklist: `docs/QA_Day24.md`.
+
+- **Measuring:** `PerfOverlay` (F3) shows fps, the worst frame of the last 2 s, garbage per frame, batches,
+  SetPass calls and memory (Unity's ProfilerRecorder: Editor and Development builds), and writes a line to
+  `perf_run.txt` every 10 s. New menu item **Build Windows (Development, for F3)**.
+- **Per-frame garbage removed:**
+  - each of the 12 displays rebuilt its list of shown artifacts twice a frame: `Game.DisplayOrder` now keeps it
+    until something new goes on display;
+  - every path search rebuilt the 30x19 walkable grid: `HallLayout.Walkable` shares one per gate/bench state;
+  - HUD: the action button, context line and station bubbles are rebuilt 10 times a second or when the station
+    in reach changes (positions still every frame); no `ToList`/LINQ in per-frame loops; the carry tag and the
+    bench case card change their text only when the numbers change;
+  - a new one-sprite array per carrying character per frame, the day-cycle part name (LINQ) and the autopilot
+    label are gone.
+- **Build size:** the Windows build now uses Medium code stripping, with `Assets/link.xml` keeping the game's own
+  assemblies whole (the save and case files are read by reflection). Every build writes `size_report.txt` with its
+  size on disk and the 40 biggest assets. Baseline before this: 156 MB (textures 50 MB, managed code 34 MB).
+- Tests: `PerformanceTests` (the shared walkable grid follows the gate and matches a fresh one).
+
+## Endless play: commissions, staff levels, cleaners, and a new Settings panel
+
+From play-testing: Hall I went silent once it was finished, staff could not be improved, and the Settings
+sliders were broken. The game is now an endless idle-arcade loop that staff can run on their own.
+
+- **Commissions** (`Core/Workshop.cs`). Once a hall is fully restored, its bench (Bench 1, the Roman workbench)
+  takes collectors' commissions forever: bring 4 shards (Hall I crates; Hall II dig and wash), restore it (each
+  press adds 2 of 10 work, or a Restorer works on their own), take the piece and sell it at the ticket booth
+  (Hall I 400, Hall II 650, up to +20% with a 5-star rating). Up to 3 finished pieces wait on the bench. Pieces
+  are named after the hall's own artifacts in rotation. The bench bubble shows "Commission 40%" / "2 ready to sell".
+- **Staff** (`Staffing`, `Agents/Staff.cs`): limited hires and training.
+  - Digger: shards for the current case and for commissions (takes turns when both need them).
+  - Courier: artifacts to their display, then commission pieces to the booth.
+  - Ticket clerk (new): Sam collects the booth every 10 s.
+  - Cleaners (new, up to 2): sweep up litter.
+  - Restorers (new, one per finished hall): work on that hall's commissions.
+  - Every role trains from level 1 to 5, each level +25% speed (walking and working); training cost doubles
+    per level. New people are in the scene from the start and hidden until hired.
+- **Litter** (`LitterManager`): visitors sometimes drop litter at a display. Each piece costs 2.5% of visitors
+  (never below 70%), shown in the visitors/min pill. Sweep it yourself (the action button; litter never takes
+  the button from a station) or hire cleaners.
+- **Staff panel**: a card per role with hires (e.g. "1 of 2 hired"), level pips, speed, what they do, and Hire and
+  Train buttons. Restorers unlock when their hall is fully restored.
+- **Settings**: rebuilt in sections: Sound (music and effects sliders with percentages; the old sliders' fill kept
+  a 100x100 default size and covered the labels), Display (full screen, performance panel), Play (autopilot,
+  staff), Help (how to play, a new Controls page, credits), For testing (Editor and development builds only:
+  reviewer mode, logs, save folder), and Reset.
+- Autopilot keeps the workshops going after the last hall, sells pieces, sweeps litter and trains staff.
+- Tests: `EndlessTests` (workshop opening, shards and work, the shelf, piece rotation, prices, training and limits,
+  litter, old saves); staff start cells in `StaffPathTests`.
+
+## Day 25: QA pass 1 (Windows)
+
+The guide's three platforms (Editor, WebGL, Android) became Editor, Release build on the desktop, Release build on
+the laptop. `docs/QA_Day25.md` is the QA Test Plan rewritten for keyboard, mouse and window sizes, plus new rows
+for the dig yard (DG-01), the ticket clerk and training (SF-04/05), endless play (EN-01..07) and Settings (UI-05).
+Results go in `docs/QA_Day25_results.csv`, one column per platform.
+
+Checked before touching Unity: 98 tests pass, the validator passes all 14 cases, no unused-pack files, no keystore.
+Three failures for Day 26:
+- P1 BL-01 (#16): F7 (skip to the next part of the day) works in Release builds.
+- P1 AS-04 (#17): the in-game credits name 3 Kenney packs; LICENCES.txt has 7 kits plus Quaternius.
+- P2 AS-04 (#18): LICENCES.txt still asks to confirm the Bfxr2 terms, and does not list dig.wav and splash.wav.
+
+## Day 26 (started): fixes for #16, #17, #18
+- #16: F7 only skips the time of day when `Debug.isDebugBuild` (Editor and development builds).
+- #17: credits.txt now lists all seven Kenney kits and the Quaternius props, matching LICENCES.txt.
+- #18: LICENCES.txt records the Bfxr terms (full rights, any use) and lists dig.wav and splash.wav.
+- Panels scrolled about 1 px per mouse-wheel notch (ScrollRect default sensitivity 1). Every modal now uses 60
+  (about one row per notch) and clamps at the ends instead of bouncing.
+
+## Day 27 prep: blind playtest kit (Windows)
+- `Systems/PlaytestLog.cs`: started with `-playtest` (the build now has `Start playtest.bat` next to the exe) or
+  Settings > For testing > Playtest log. Writes `playtest_<date>_<time>.txt` in the save folder: the first-shard /
+  first-case / first-display times, every case (stars, mistakes, hints, minutes), every refusal and message, the
+  panels opened, and each hesitation (15 s standing still, with what was in reach; 60 s on the case sheet without a
+  try). At 20 minutes the game thanks the player; closing adds a summary. It never changes the game.
+- `docs/Playtest_Day27.md`: the session script, the form (PC version), what each log line means, and the summary table.

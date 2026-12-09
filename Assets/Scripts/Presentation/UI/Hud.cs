@@ -395,7 +395,7 @@ namespace RL.Presentation
             var g = Game.I; var s = g.Save;
             _coins.text = UIFactory.Coins(s.coins);
             _rating.text = s.rating.ToString("0.0");
-            _vpm.text = Mathf.RoundToInt(Balance.VisitorsPerMinute(s.rating, g.DisplayedCount)) + " <size=22>visitors/min</size>";
+            _vpm.text = Mathf.RoundToInt(g.VisitorsPerMinute) + " <size=22>visitors/min</size>";
             // the hall card follows the newest open hall
             int hall = Progression.CurrentHall(s, g.Cases);
             var (done, total) = Progression.HallCount(hall, s, g.Cases);
@@ -418,15 +418,24 @@ namespace RL.Presentation
             _badgeText.text = affordable.ToString();
         }
 
+        // Day 24: the action button and context line are rebuilt when the station in reach changes, and otherwise
+        // ten times a second, instead of making new strings every frame.
+        Station _actionFor; float _actionNext;
+        const float TextEvery = 0.1f;
+
         void Update()
         {
             var p = PlayerController.I;
             var st = p != null ? p.Nearest : null;
-            var verb = st != null ? st.CurrentVerb() : Verb.None;
-            _actionBtn.interactable = !verb.IsNone && verb.Enabled;
-            _action.text = verb.IsNone ? "Walk to a station" : verb.Text;
-            _actionIcon.sprite = UIFactory.Icon(ActionIcon(st, verb));
-            _context.text = ContextLine(st);
+            if (st != _actionFor || Time.unscaledTime >= _actionNext)
+            {
+                _actionFor = st; _actionNext = Time.unscaledTime + TextEvery;
+                var verb = st != null ? st.CurrentVerb() : Verb.None;
+                _actionBtn.interactable = !verb.IsNone && verb.Enabled;
+                _action.text = verb.IsNone ? "Walk to a station" : verb.Text;
+                _actionIcon.sprite = UIFactory.Icon(ActionIcon(st, verb));
+                _context.text = ContextLine(st);
+            }
             if (_toastTimer > 0f) { _toastTimer -= Time.deltaTime; _toastGroup.alpha = Mathf.Clamp01(_toastTimer * 2f); }
         }
 
@@ -452,6 +461,7 @@ namespace RL.Presentation
         {
             var g = Game.I; var s = g.Save;
             string carry = g.CarryingArtifact ? "carrying " + g.Cases[s.carriedArtifact[0]].Name
+                         : g.CarryingPiece ? "a commission piece to sell at the booth"
                          : s.carriedDirty > 0 ? $"{g.Carried} shard{(g.Carried == 1 ? "" : "s")} in hand, {s.carriedDirty} muddy"
                          : s.carriedShards > 0 ? $"{s.carriedShards} shard{(s.carriedShards == 1 ? "" : "s")} in hand" : "hands free";
             string where;
@@ -525,12 +535,33 @@ namespace RL.Presentation
             if (rt != null) Destroy(rt.gameObject);
         }
 
+        // Day 24: bubble texts are asked for ten times a second (positions still follow the camera every frame),
+        // and the station list is copied into one reused list instead of a new one per frame.
+        readonly List<Station> _stationsCopy = new List<Station>();
+        readonly Dictionary<Station, string> _bubbleText = new Dictionary<Station, string>();
+        float _bubbleNext;
+
         void UpdateBubbles()
         {
-            foreach (var st in Station.All.ToList())
+            bool refresh = Time.unscaledTime >= _bubbleNext;
+            if (refresh)
             {
-                string text = st.Bubble();
-                if (st is BenchStation bs && BenchCardShown(bs)) text = null;   // the case card replaces the bubble
+                _bubbleNext = Time.unscaledTime + TextEvery;
+                // stations that are gone (swept litter): drop their bubble
+                _stationsCopy.Clear();
+                foreach (var key in _bubbles.Keys) if (key == null) _stationsCopy.Add(key);
+                foreach (var key in _stationsCopy) { if (_bubbles[key].rt != null) Destroy(_bubbles[key].rt.gameObject); _bubbles.Remove(key); _bubbleText.Remove(key); }
+            }
+            _stationsCopy.Clear(); _stationsCopy.AddRange(Station.All);
+            foreach (var st in _stationsCopy)
+            {
+                if (refresh || !_bubbleText.ContainsKey(st))
+                {
+                    string fresh = st.Bubble();
+                    if (st is BenchStation bs && BenchCardShown(bs)) fresh = null;   // the case card replaces the bubble
+                    _bubbleText[st] = fresh;
+                }
+                string text = _bubbleText[st];
                 if (!_bubbles.TryGetValue(st, out var b))
                 {
                     var bg = UIFactory.Panel(_bubbleLayer, "Bubble", st.BubbleColor, "pill");
@@ -546,6 +577,7 @@ namespace RL.Presentation
                 b.rt.gameObject.SetActive(show);
                 if (!show) continue;
                 b.rt.anchoredPosition = local + new Vector2(0, Mathf.Sin(Time.time * 3f) * 3f);
+                if (!refresh && b.text.text.Length > 0) continue;   // a new bubble is filled at once
                 b.rt.sizeDelta = new Vector2(Mathf.Max(60, 12 * text.Length + 36), 44);
                 var bc = st.BubbleColor; b.bg.color = new Color(bc.r, bc.g, bc.b, 0.94f);
                 b.text.color = bc == Palette.Gold ? Palette.Ink : Color.white;
@@ -562,6 +594,9 @@ namespace RL.Presentation
             return b.benchIndex == 0 || g.Has("bench2");
         }
 
+        int _carryKey = -1;
+        (CaseDef, int, int) _cardKey;
+
         void UpdateWorldTags()
         {
             var g = Game.I;
@@ -573,12 +608,15 @@ namespace RL.Presentation
             if (carry)
             {
                 _carryTag.rt.anchoredPosition = at;
-                _carryTag.text.text = $"{g.Carried} / {g.Capacity}";
+                int key = g.Carried * 1000 + g.Capacity;
+                if (key != _carryKey) { _carryKey = key; _carryTag.text.text = $"{g.Carried} / {g.Capacity}"; }   // only when it changes
                 _carryTag.text.color = g.Save.carriedDirty > 0 ? new Color(0.93f, 0.78f, 0.6f) : Color.white;   // muddy until washed
             }
 
-            // Case card above the first bench that shows it
-            var bench = Station.All.OfType<BenchStation>().Where(BenchCardShown).OrderBy(b => b.benchIndex).FirstOrDefault();
+            // Case card above the first bench that shows it (a plain loop: this runs every frame)
+            BenchStation bench = null;
+            foreach (var s in Station.All)
+                if (s is BenchStation b && BenchCardShown(b) && (bench == null || b.benchIndex < bench.benchIndex)) bench = b;
             Vector2 bl = default;
             bool card = bench != null && ToLocal(bench.Top + new Vector3(0, 0.15f, 0), out bl);
             _benchCard.rt.gameObject.SetActive(card);
@@ -586,7 +624,12 @@ namespace RL.Presentation
             _benchCard.rt.anchoredPosition = bl;
             var c = g.ActiveCase;
             int total = c.IsTwin ? c.Benches[bench.benchIndex].Slots.Count : c.SlotCount;
-            int filled = c.IsTwin ? c.Benches[bench.benchIndex].Slots.Count(sl => g.ActiveState.IsFilled(bench.benchIndex, sl.Id)) : g.ActiveState.FilledCount;
+            int filled = g.ActiveState.FilledCount;
+            if (c.IsTwin) { filled = 0; foreach (var sl in c.Benches[bench.benchIndex].Slots) if (g.ActiveState.IsFilled(bench.benchIndex, sl.Id)) filled++; }
+            // the texts only when something changed (Day 24)
+            var cardKey = (c, bench.benchIndex, filled);
+            if (cardKey.Equals(_cardKey)) return;
+            _cardKey = cardKey;
             _benchCard.title.text = c.IsTwin ? c.Benches[bench.benchIndex].Name : c.Name;
             _benchCard.caption.text = $"{filled} of {total} slots filled";
             for (int i = 0; i < _benchCard.segments.Length; i++)

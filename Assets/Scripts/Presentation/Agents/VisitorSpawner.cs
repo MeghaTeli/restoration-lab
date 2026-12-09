@@ -46,6 +46,7 @@ namespace RL.Presentation
                     : (Random.Range(6, 13), Random.Range(8, 13));
                 if (w.GoTo(goal)) while (!w.Idle) yield return null;
                 yield return new WaitForSeconds(Random.Range(2f, 4f));
+                if (Random.value < Balance.LitterChancePerStop) LitterManager.Drop(w.Cell);   // endless play: someone has to sweep
             }
             if (w.GoTo((entrance.x, entrance.y))) while (!w.Idle) yield return null;
             _alive--;
