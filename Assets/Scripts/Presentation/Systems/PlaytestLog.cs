@@ -60,7 +60,7 @@ namespace RL.Presentation
             _displayed = g != null ? g.DisplayedCount : 0;
             _path = Path.Combine(Application.persistentDataPath, $"playtest_{DateTime.Now:yyyy-MM-dd_HHmm}.txt");
             bool fresh = g == null || (g.Save.playSeconds < 5 && g.DisplayedCount == 0);
-            Write($"Playtest {DateTime.Now:yyyy-MM-dd HH:mm}  {Screen.width}x{Screen.height}  "
+            Write($"Playtest {DateTime.Now:yyyy-MM-dd HH:mm}  version {Application.version}  {Screen.width}x{Screen.height}  "
                 + (fresh ? "fresh save" : "NOT a fresh save (Settings > Reset progress first)") + "\n"
                 + "Player: ____   Age group: ____   Plays PC games: ____\n\n", append: false);
             if (g != null)

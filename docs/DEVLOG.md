@@ -427,3 +427,9 @@ Three failures for Day 26:
   panels opened, and each hesitation (15 s standing still, with what was in reach; 60 s on the case sheet without a
   try). At 20 minutes the game thanks the player; closing adds a summary. It never changes the game.
 - `docs/Playtest_Day27.md`: the session script, the form (PC version), what each log line means, and the summary table.
+
+## Day 28: release candidate 1.0.0
+- Version 1.0.0: `RLMenu.Version` is stamped into Player Settings by Set Up Project and by every build; Settings
+  shows "Restoration Lab 1.0.0" at the bottom (and "(development)" in debug builds); the playtest log quotes it.
+- `docs/Smoke_RC1.md`: the 10-minute smoke test on desktop and laptop, and Gate G5. Open P0/P1 issues: 0.
+  Tests 98/98, validator ALL CASES OK. The Day 27 playtest fixes come in before the tag.

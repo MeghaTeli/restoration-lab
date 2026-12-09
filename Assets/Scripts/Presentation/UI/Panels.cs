@@ -374,6 +374,7 @@ namespace RL.Presentation
 
             Section(c, "Progress");
             InfoRow(c, "cross", "Reset progress", "Start the museum again from nothing", "Reset", ConfirmReset, Palette.Red);
+            Para(c, $"Restoration Lab {Application.version}{(Debug.isDebugBuild ? " (development)" : "")}", 24, null, Palette.Muted);
         }
 
         public static void ShowControls()
