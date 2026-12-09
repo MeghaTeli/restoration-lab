@@ -111,8 +111,24 @@ namespace RL.Core
         /// <summary>true if the cell has floor (inside a hall or the corridor between them).</summary>
         public bool HasFloor(int c, int r) => InBounds(c, r) && Floor[c, r] != Void;
 
-        /// <summary>true = people can walk here. Blocking footprints, a closed gate and cells with no floor are false.</summary>
+        /// <summary>true = people can walk here. Blocking footprints, a closed gate and cells with no floor are false.
+        /// Day 24: the grid is worked out once per (locked bench, gate) state and shared, because every path search
+        /// asks for it. Read the array, never change it.</summary>
         public bool[,] Walkable(bool includeLocked = true)
+        {
+            int key = (includeLocked ? 1 : 0) + (GateOpen ? 2 : 0);
+            if (_walkable[key] == null || _walkableObjects != Objects.Count)
+            {
+                if (_walkableObjects != Objects.Count) { System.Array.Clear(_walkable, 0, _walkable.Length); _walkableObjects = Objects.Count; }
+                _walkable[key] = BuildWalkable(includeLocked);
+            }
+            return _walkable[key];
+        }
+
+        readonly bool[][,] _walkable = new bool[4][,];
+        int _walkableObjects = -1;
+
+        bool[,] BuildWalkable(bool includeLocked)
         {
             var w = new bool[Width, Height];
             for (int c = 0; c < Width; c++) for (int r = 0; r < Height; r++) w[c, r] = Floor[c, r] != Void;

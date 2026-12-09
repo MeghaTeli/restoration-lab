@@ -78,14 +78,29 @@ namespace RL.EditorTools
 
             // Staff (hidden until hired) and the visitor template.
             // Each person has their own sprite set (Assets/Art/Sprites/Characters/<who>/), so no colour tint.
-            foreach (var (name, role, cell, who) in new[] { ("Digger", Staff.Role.Digger, (3, 3), "omar"), ("Courier", Staff.Role.Courier, (7, 6), "leo") })
+            // Endless play adds the restorers (one per hall, at its bench) and two cleaners; all hidden until hired.
+            var staffList = new[]
+            {
+                ("Digger", Staff.Role.Digger, (3, 3), "omar", "", 1, Color.white),
+                ("Courier", Staff.Role.Courier, (7, 6), "leo", "", 1, Color.white),
+                ("Restorer (Hall I)", Staff.Role.Restorer, (7, 2), "base", "restorer1", 1, new Color(1f, 0.96f, 0.88f)),
+                ("Restorer (Hall II)", Staff.Role.Restorer, (27, 2), "base", "restorer2", 2, new Color(1f, 0.96f, 0.88f)),
+                ("Cleaner 1", Staff.Role.Cleaner, (5, 12), "base", "cleaner1", 1, new Color(0.78f, 0.9f, 1f)),
+                ("Cleaner 2", Staff.Role.Cleaner, (20, 9), "base", "cleaner2", 2, new Color(0.78f, 0.9f, 1f)),
+            };
+            foreach (var (name, role, cell, who, hire, hallNo, tint) in staffList)
             {
                 var go = MakePerson(name, cell, out var b2, out var s2, who);
+                b2.GetComponent<SpriteRenderer>().color = tint;      // the shared base figure, told apart by colour
                 var w = go.AddComponent<PathWalker>(); w.body = b2; w.speed = 1.5f;
-                var st = go.AddComponent<Staff>(); st.role = role; st.walker = w; st.stack = s2;
+                var st = go.AddComponent<Staff>(); st.role = role; st.walker = w; st.stack = s2; st.hireId = hire; st.hall = hallNo;
             }
             // Sam behind the ticket booth and Dr. Nadia (the curator) beside the upgrades desk: they stand and face the hall.
-            MakePerson("Sam (ticket clerk)", (1, 6), out _, out _, "sam");
+            // Hire Sam (Staff panel) and he collects the ticket money himself.
+            var sam = MakePerson("Sam (ticket clerk)", (1, 6), out _, out _, "sam");
+            sam.AddComponent<Staff>().role = Staff.Role.Clerk;
+            var litter = new GameObject("Litter").AddComponent<LitterManager>();
+            litter.sprites = new[] { "litter_a", "litter_b" }.Select(n => AssetDatabase.LoadAssetAtPath<Sprite>($"{RenderedProps}/{n}.png")).Where(s => s != null).ToArray();
             MakePerson("Dr. Nadia (curator)", (13, 2), out _, out _, "nadia");
 
             var spawner = new GameObject("Visitors").AddComponent<VisitorSpawner>();

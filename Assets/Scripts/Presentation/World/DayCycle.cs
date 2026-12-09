@@ -61,7 +61,8 @@ namespace RL.Presentation
         void Update()
         {
             var k = Keyboard.current;
-            if (k != null && k.f7Key.wasPressedThisFrame) SkipToNextPart();
+            // F7 is a testing shortcut: Editor and development builds only (#16), so players cannot skip to night
+            if (Debug.isDebugBuild && k != null && k.f7Key.wasPressedThisFrame) SkipToNextPart();
             float t = time + Time.deltaTime / Mathf.Max(10f, dayLength);
             if (t >= 1f) _day++;
             time = Mathf.Repeat(t, 1f);
@@ -85,7 +86,12 @@ namespace RL.Presentation
             c = Keys[0].c; b = Keys[0].b;
         }
 
-        public static string PartName(float t) => Parts.Last(p => t >= p.t).name;
+        public static string PartName(float t)
+        {
+            string name = Parts[0].name;                 // a plain loop: this runs every frame (no LINQ garbage)
+            foreach (var p in Parts) if (t >= p.t) name = p.name;
+            return name;
+        }
 
         void SkipToNextPart()
         {
