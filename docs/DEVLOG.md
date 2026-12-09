@@ -433,3 +433,18 @@ Three failures for Day 26:
   shows "Restoration Lab 1.0.0" at the bottom (and "(development)" in debug builds); the playtest log quotes it.
 - `docs/Smoke_RC1.md`: the 10-minute smoke test on desktop and laptop, and Gate G5. Open P0/P1 issues: 0.
   Tests 98/98, validator ALL CASES OK. The Day 27 playtest fixes come in before the tag.
+
+## Day 29 prep: itch.io (Windows)
+The guide publishes WebGL and Android too; this game is Windows only, so Day 29 is one itch.io page with a download.
+- `Tools/art/make_store_art.py` makes `docs/Store/app_icon.png` (canopic jar on teal, 512x512), `itch_cover.png`
+  (630x500) and `itch_banner.png` (1260x300) from the hall render, the 4x jar render and Fredoka.
+- The icon is the .exe and window icon (`Assets/Art/Icon/app_icon.png`, set by Set Up Project and every build).
+- **Build Windows** now also writes `Builds/RestorationLab-1.0.0-windows.zip`: the game only (no `_DoNotShip`
+  debug folder, size report or playtest launcher).
+- F12 saves a screenshot to `Pictures\Restoration Lab` (for the store screenshots; players can use it too).
+- The Controls page lists F7 only in debug builds (it does nothing in Release, #16).
+- `docs/Store/itch_listing.md`: files, screenshot list, short and full description, page settings, checklist.
+- First 1.0.0 build: 296 MB (40 MB zipped). size_report.txt: the Characters atlas was 131 MB, World 33 MB,
+  UI_Shards 25 MB, all uncompressed RGBA (180 character frames packed at their full 256x512). The atlases now use
+  BC7 on Windows (AtlasBuilder), about a quarter of the size; the rebuild's size_report shows the new total.
+- Rebuilt with BC7: **158 MB** on disk (was 296), **36 MB** zipped. Characters 32 MB, World 8 MB, UI_Shards 6 MB.

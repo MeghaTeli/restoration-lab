@@ -56,6 +56,7 @@ namespace RL.Presentation
             CheckCurator();                    // older saves: pay or retire a request that is already settled
             EconomyLog.Begin(this, fresh: Save.playSeconds <= 0);
             if (GetComponent<PlaytestLog>() == null) gameObject.AddComponent<PlaytestLog>();   // -playtest (Day 27)
+            if (GetComponent<ScreenshotKey>() == null) gameObject.AddComponent<ScreenshotKey>(); // F12 (Day 29)
         }
 
         void LoadContent()
