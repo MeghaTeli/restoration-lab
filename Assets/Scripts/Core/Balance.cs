@@ -11,9 +11,10 @@ namespace RL.Core
         public readonly string Id, Name, Effect;
         public readonly int Cost;
         public readonly string Requires; // another unlock id, or null
-        public UnlockDef(string id, string name, int cost, string effect, string requires = null)
+        public readonly int Hall;        // 0, or a hall that must be fully restored first (its workshop's restorer)
+        public UnlockDef(string id, string name, int cost, string effect, string requires = null, int hall = 0)
         {
-            Id = id; Name = name; Cost = cost; Effect = effect; Requires = requires;
+            Id = id; Name = name; Cost = cost; Effect = effect; Requires = requires; Hall = hall;
         }
     }
 
@@ -55,13 +56,48 @@ namespace RL.Core
             new UnlockDef("bench2",    "Bench 2",           1500, "A second bench; needed for the twin jars"),
             new UnlockDef("courier",   "Hire a Courier",    2500, "Carries finished artifacts to their pedestal"),
             new UnlockDef("satchel10", "Large satchel",     3000, "Carry 10 shards", "satchel8"),
+            // Endless play: staff that keep finished halls working (Workshop, Litter)
+            new UnlockDef("clerk",     "Hire a Ticket clerk", 1500, "Sam collects ticket money at the booth for you"),
+            new UnlockDef("cleaner1",  "Hire a Cleaner",    1200, "Sweeps up the litter visitors drop"),
+            new UnlockDef("cleaner2",  "Second Cleaner",    2800, "Two cleaners keep both halls spotless", "cleaner1"),
+            new UnlockDef("restorer1", "Hall I Restorer",   3000, "Restores collectors' commissions at the Hall I bench", null, 1),
+            new UnlockDef("restorer2", "Hall II Restorer",  6000, "Restores collectors' commissions at the Roman workbench", null, 2),
         }.AsReadOnly();
+
+        // ---- endless play: commissions (Workshop) once a hall is fully restored
+        public const int CommissionShards = 4;           // shards a commission needs at the bench
+        public const float CommissionWork = 10f;         // work to restore one
+        public const float WorkPerPress = 2f;            // one press of the action button: 5 presses by hand
+        public const float RestorerWorkPerSecond = 0.5f; // a level-1 restorer: 20 s per piece
+        public const int CommissionShelf = 3;            // finished pieces waiting at a bench before work stops
+        public static int CommissionPay(int hall) => hall >= 2 ? 650 : 400;
+
+        // ---- staff levels: every role trains from level 1 to StaffMaxLevel, each level 25% faster
+        public const int StaffMaxLevel = 5;
+        public static float StaffSpeed(int level) => 1f + 0.25f * (Math.Max(1, Math.Min(StaffMaxLevel, level)) - 1);
+        /// <summary>Cost to train a role from this level to the next (0 at the top level).</summary>
+        public static int TrainCost(string role, int level)
+        {
+            if (level >= StaffMaxLevel) return 0;
+            int baseCost = role == "restorer" ? 1200 : role == "courier" ? 800 : role == "digger" ? 600 : role == "clerk" ? 500 : 400;
+            return baseCost << (level - 1);              // doubles every level
+        }
+        public const float ClerkSeconds = 10f;           // a level-1 clerk empties the booth this often
+        public const float CleanerSweepSeconds = 1.5f;
+
+        // ---- litter: visitors drop it; each piece lowers the ticket rate until it is swept up
+        public const float LitterChancePerStop = 0.3f;
+        public const int MaxLitter = 24;
+        public const float LitterPenaltyEach = 0.025f, LitterFloor = 0.7f;
 
         public static UnlockDef Unlock(string id) => Unlocks.FirstOrDefault(u => u.Id == id);
 
         public static float VisitorsPerMinute(float rating, int displayed) => 4f + rating * 4f + displayed * 0.5f;
 
         public static double SecondsPerTicket(float rating, int displayed) => 60.0 / VisitorsPerMinute(rating, displayed);
+
+        /// <summary>Visitors stay away from a messy museum: 1 when clean, 2.5% less per piece of litter, never below 70%.</summary>
+        public static float Cleanliness(int litter) => Math.Max(LitterFloor, 1f - LitterPenaltyEach * Math.Max(0, litter));
 
         public static int SatchelCapacity(ICollection<string> unlocks) =>
             unlocks.Contains("satchel10") ? 10 : unlocks.Contains("satchel8") ? 8 : BaseSatchel;

@@ -32,6 +32,7 @@ namespace RL.Presentation
                 return new Verb($"Unlock Bench 2 · {u.Cost}", G.Save.coins >= u.Cost);
             }
             if (ArtifactHere && G.CanTakeArtifact) return new Verb("Take artifact");
+            if (benchIndex == 0 && G.CommissionsAt(hall)) return CommissionVerb();
             if (G.ActiveCase == null && G.Save.waiting.Count == 0) return new Verb(Progression.HallComplete(hall, G.Save, G.Cases) ? "Hall complete" : "Nothing to restore", false);
             if (G.ActiveCase == null) return Verb.None;
             if (!CaseHere) return G.Save.waiting.Count > 0 ? Verb.None : new Verb("Next case: " + Elsewhere(G.ActiveCase.Hall), false);
@@ -42,10 +43,34 @@ namespace RL.Presentation
             return new Verb($"Bring shards {G.ShardsDelivered}/{G.ShardsRequired}", false);
         }
 
+        // ---------------------------------------------------------------- commissions (endless play)
+        // Once this hall is fully restored, Bench 1 / the Roman workbench takes collectors' commissions.
+        WorkshopSave W => G.WorkshopAt(hall);
+
+        Verb CommissionVerb()
+        {
+            var w = W;
+            if (w.ready.Count > 0 && !G.TrayFull) return new Verb($"Take commission ({w.ready.Count} ready)");
+            if (G.Save.carriedShards > 0 && Workshop.NeedsShards(w)) return new Verb("Deliver shards");
+            if (G.Save.carriedDirty > 0 && Workshop.NeedsShards(w)) return new Verb("Wash the shards first", false);
+            if (Workshop.CanWork(w)) return new Verb($"Restore commission {Mathf.RoundToInt(Workshop.Progress(w) * 100)}%");
+            if (Workshop.ShelfFull(w)) return new Verb("Shelf full: sell the pieces", false);
+            return new Verb($"Commission: bring shards {w.shards}/{Balance.CommissionShards}", false);
+        }
+
+        void UseCommission()
+        {
+            var w = W;
+            if (w.ready.Count > 0 && !G.TrayFull) { G.TakeCommission(hall); return; }
+            if (G.Save.carriedShards > 0 && Workshop.NeedsShards(w)) { G.DeliverToWorkshop(hall, Top); return; }
+            if (Workshop.CanWork(w)) G.WorkOnCommission(hall, Balance.WorkPerPress, Top, byHand: true);
+        }
+
         public override void Use()
         {
             if (!Owned) { G.Buy("bench2"); return; }
             if (ArtifactHere && G.CanTakeArtifact) { G.PickUpArtifact(); return; }
+            if (benchIndex == 0 && G.CommissionsAt(hall)) { UseCommission(); return; }
             if (!CaseHere) return;
             if (G.Save.carriedShards > 0 && G.ShardsDelivered < G.ShardsRequired) { G.DeliverShards(Top); return; }
             if (G.CaseOpenable) CaseSheet.Open(benchIndex);
@@ -56,11 +81,17 @@ namespace RL.Presentation
             if (!Owned) return "Bench 2 · " + UIFactory.Coins(Balance.Unlock("bench2").Cost);
             if (benchIndex == 1 && (G.ActiveCase == null || !G.ActiveCase.IsTwin)) return null;
             if (ArtifactHere) return "Artifact ready";
+            if (benchIndex == 0 && G.CommissionsAt(hall))
+            {
+                var w = W;
+                if (w.ready.Count > 0) return $"{w.ready.Count} ready to sell";
+                return Workshop.CanWork(w) ? $"Commission {Mathf.RoundToInt(Workshop.Progress(w) * 100)}%" : $"Commission {w.shards}/{Balance.CommissionShards}";
+            }
             if (!CaseHere) return null;
             if (!G.CaseOpenable) return "Shards " + G.ShardsDelivered + "/" + G.ShardsRequired;
             return G.ActiveState.FilledCount + "/" + G.ActiveCase.SlotCount;
         }
 
-        public override Color BubbleColor => !Owned ? Palette.Glass : ArtifactHere ? Palette.Gold : Palette.Glass;
+        public override Color BubbleColor => !Owned ? Palette.Glass : ArtifactHere || (benchIndex == 0 && G.CommissionsAt(hall) && W.ready.Count > 0) ? Palette.Gold : Palette.Glass;
     }
 }

@@ -46,6 +46,7 @@ namespace RL.Presentation
             if (I != null && I != this) { Destroy(gameObject); return; }
             I = this;
             Application.targetFrameRate = 60;
+            if (GetComponent<PerfOverlay>() == null) gameObject.AddComponent<PerfOverlay>();   // F3 (Day 24)
             LoadContent();
             Save = SaveSystem.Load() ?? SaveCodec.Fresh();
             double away = SaveCodec.SecondsAway(Save, DateTime.UtcNow);
@@ -54,6 +55,7 @@ namespace RL.Presentation
             EnsureActiveCase();
             CheckCurator();                    // older saves: pay or retire a request that is already settled
             EconomyLog.Begin(this, fresh: Save.playSeconds <= 0);
+            if (GetComponent<PlaytestLog>() == null) gameObject.AddComponent<PlaytestLog>();   // -playtest (Day 27)
         }
 
         void LoadContent()
@@ -72,7 +74,7 @@ namespace RL.Presentation
         {
             // Tickets: one ticket every 60 / visitors-per-minute seconds, at most 9 waiting.
             _ticketTimer += Time.deltaTime;
-            double every = Balance.SecondsPerTicket(Save.rating, DisplayedCount);
+            double every = Balance.SecondsPerTicket(Save.rating, DisplayedCount) / Balance.Cleanliness(Litter);
             if (_ticketTimer >= every)
             {
                 _ticketTimer = 0f;
@@ -99,19 +101,45 @@ namespace RL.Presentation
         public int DisplayedCount => Save.displayed.Count;
         public int Capacity => Balance.SatchelCapacity(Save.unlocks);
         public bool CarryingArtifact => Save.carriedArtifact.Count > 0;
+        /// <summary>A commission piece on the tray, on its way to the booth to be sold.</summary>
+        public bool CarryingPiece => !string.IsNullOrEmpty(Save.carriedCommission);
+        /// <summary>The tray holds something: an artifact for display or a commission piece to sell.</summary>
+        public bool TrayFull => CarryingArtifact || CarryingPiece;
+        /// <summary>What the tray shows: the artifact, else the commission piece (both are case ids), else null.</summary>
+        public string OnTray => CarryingArtifact ? Save.carriedArtifact[0] : CarryingPiece ? Save.carriedCommission : null;
         /// <summary>Shards in the satchel, clean and dirty (the capacity counts both).</summary>
         public int Carried => Excavation.Carried(Save);
-        public bool HandsFree => Carried == 0 && !CarryingArtifact;
+        public bool HandsFree => Carried == 0 && !TrayFull;
+        /// <summary>Litter on the floor right now (LitterManager): fewer visitors until it is swept.</summary>
+        public int Litter { get; set; }
+        public float VisitorsPerMinute => Balance.VisitorsPerMinute(Save.rating, DisplayedCount) * Balance.Cleanliness(Litter);
         /// <summary>Shards in the satchel that no bench can take right now (the case already has all it needs, or
         /// there is no case): they go back to storage when you pick up an artifact, so they never block you.</summary>
         public bool SpareShards => Carried > 0 && (ActiveCase == null || ShardsDelivered >= ShardsRequired);
-        public bool CanTakeArtifact => !CarryingArtifact && (Carried == 0 || SpareShards);
+        public bool CanTakeArtifact => !TrayFull && (Carried == 0 || SpareShards);
         public int ShardsDelivered => Save.active?.shardsDelivered ?? 0;
         public int ShardsRequired => ActiveCase?.Shards.Count ?? 0;
         public bool CaseOpenable => ActiveCase != null && ShardsDelivered >= ShardsRequired && !Progression.NeedsBench2(ActiveCase, Save);
         public bool Has(string unlock) => Save.Has(unlock) || Save.settings.reviewerUnlock;
         public string NextPedestalArtifactType => CarryingArtifact ? Cases[Save.carriedArtifact[0]].Display : null;
-        public int PedestalsFilled => Progression.PedestalOrder(Save, Cases).Count;
+        public int PedestalsFilled => DisplayOrder("pedestal").Count;
+
+        // Day 24: every display asks "what do I show?" every frame. The answer only changes when something is put on
+        // display (the list only grows) or the save is reset, so it is worked out once and kept until then.
+        readonly Dictionary<string, List<string>> _orders = new Dictionary<string, List<string>>();
+        SaveData _ordersSave; int _ordersCount = -1;
+
+        /// <summary>Artifacts on one kind of display, in display order (Progression.DisplayOrder, cached).
+        /// Shared list: read it, never change it.</summary>
+        public List<string> DisplayOrder(string display)
+        {
+            if (_ordersSave != Save || _ordersCount != Save.displayed.Count)
+            {
+                _orders.Clear(); _open.Clear(); _ordersSave = Save; _ordersCount = Save.displayed.Count;
+            }
+            if (!_orders.TryGetValue(display, out var list)) _orders[display] = list = Progression.DisplayOrder(Save, Cases, display);
+            return list;
+        }
         /// <summary>Hall of a case or artifact id (1 if unknown).</summary>
         public int HallOf(string caseId) => caseId != null && Cases.TryGetValue(caseId, out var c) ? c.Hall : 1;
         /// <summary>The hall the next thing to do is in: the carried artifact, then one waiting on a bench, then the case.</summary>
@@ -122,7 +150,7 @@ namespace RL.Presentation
         // ------------------------------------------------------------------ shards
         public void TakeShards(Vector3 at)
         {
-            if (CarryingArtifact) { Say("Your hands are full with an artifact. Take it to the hall first."); return; }
+            if (TrayFull) { Say(CarryingPiece ? "Your hands are full: sell the commission at the booth first." : "Your hands are full with an artifact. Take it to the hall first."); return; }
             int room = Capacity - Carried;
             if (room <= 0) { Say("Your satchel is full (" + Capacity + "). Upgrade it in Staff & Upgrades."); return; }
             int n = Math.Min(room, Balance.ShardsPerCrateVisit);
@@ -136,7 +164,7 @@ namespace RL.Presentation
         /// Returns the dirty shards found, 0 until the find.</summary>
         public int DigShards(ref int strokes, Vector3 at)
         {
-            if (CarryingArtifact) { Say("Your hands are full with an artifact. Take it to the hall first."); return 0; }
+            if (TrayFull) { Say(CarryingPiece ? "Your hands are full: sell the commission at the booth first." : "Your hands are full with an artifact. Take it to the hall first."); return 0; }
             if (Carried >= Capacity) { Say("Your satchel is full (" + Capacity + "). Wash the shards at the basin and lay them out."); return 0; }
             int n = Excavation.Dig(Save, ref strokes, Capacity);
             AudioManager.Play("dig");
@@ -286,7 +314,7 @@ namespace RL.Presentation
         public bool PickUpArtifact()
         {
             if (Save.waiting.Count == 0) return false;
-            if (!CanTakeArtifact) { Say("Put your shards on the bench before carrying an artifact."); return false; }
+            if (!CanTakeArtifact) { Say(CarryingPiece ? "Sell the commission at the ticket booth first." : "Put your shards on the bench before carrying an artifact."); return false; }
             if (SpareShards) { Say(Carried + " spare shards go back to storage."); Save.carriedShards = 0; Save.carriedDirty = 0; }
             Save.carriedArtifact.Add(Save.waiting[0]);
             Save.waiting.RemoveAt(0);
@@ -344,13 +372,17 @@ namespace RL.Presentation
         }
 
         public bool CanBuy(UnlockDef u) =>
-            !Save.Has(u.Id) && Save.coins >= u.Cost && (u.Requires == null || Save.Has(u.Requires));
+            !Save.Has(u.Id) && Save.coins >= u.Cost && (u.Requires == null || Save.Has(u.Requires)) && HallReady(u);
+
+        /// <summary>A hall's restorer can only be hired once that hall is fully restored (its workshop is open).</summary>
+        public bool HallReady(UnlockDef u) => u.Hall == 0 || Workshop.Open(u.Hall, Save, Cases);
 
         public bool Buy(string unlockId)
         {
             var u = Balance.Unlock(unlockId);
             if (u == null || Save.Has(u.Id)) return false;
             if (u.Requires != null && !Save.Has(u.Requires)) { Say("Buy " + Balance.Unlock(u.Requires).Name + " first."); return false; }
+            if (!HallReady(u)) { Say($"Opens when Hall {(u.Hall >= 2 ? "II" : "I")} is fully restored."); return false; }
             if (Save.coins < u.Cost) { Say("Not enough coins yet: " + u.Cost + " needed."); AudioManager.Play("thud"); return false; }
             Save.coins -= u.Cost;
             Save.unlocks.Add(u.Id);
@@ -360,6 +392,112 @@ namespace RL.Presentation
             Changed?.Invoke();
             Persist();
             return true;
+        }
+
+        /// <summary>Train every member of a staff role one level (faster walking and working).</summary>
+        public bool TrainStaff(string role)
+        {
+            int lv = Staffing.Level(Save, role), cost = Balance.TrainCost(role, lv);
+            if (!Staffing.Train(Save, role))
+            {
+                if (cost > 0 && Save.coins < cost) { Say("Not enough coins yet: " + cost + " needed."); AudioManager.Play("thud"); }
+                return false;
+            }
+            AudioManager.Play("unlock");
+            Say($"{StaffName(role)} trained to level {lv + 1}: {Balance.StaffSpeed(lv + 1):0.##}x speed.");
+            EconomyLog.Note(this, $"trained {role} to level {lv + 1} ({cost})");
+            Changed?.Invoke(); Persist();
+            return true;
+        }
+
+        public static string StaffName(string role) => role switch
+        {
+            "digger" => "Digger", "courier" => "Courier", "clerk" => "Ticket clerk", "cleaner" => "Cleaners", "restorer" => "Restorers", _ => role
+        };
+
+        // ------------------------------------------------------------------ endless play: commissions
+        /// <summary>The hall is fully restored, so its bench takes commissions (cached like DisplayOrder).</summary>
+        public bool WorkshopOpen(int hall)
+        {
+            DisplayOrder("pedestal");                       // refreshes the cache when something new is displayed
+            if (!_open.TryGetValue(hall, out bool open)) _open[hall] = open = Workshop.Open(hall, Save, Cases);
+            return open;
+        }
+        readonly Dictionary<int, bool> _open = new Dictionary<int, bool>();
+
+        /// <summary>The bench of this hall is doing commission work now (hall finished, no case or artifact of its own).</summary>
+        public bool CommissionsAt(int hall) =>
+            WorkshopOpen(hall) && (ActiveCase == null || ActiveCase.Hall != hall) && !(Save.waiting.Count > 0 && HallOf(Save.waiting[0]) == hall);
+        public WorkshopSave WorkshopAt(int hall) => Workshop.Get(Save, hall);
+
+        /// <summary>Lay clean shards on a finished hall's bench for its commission.</summary>
+        public int DeliverToWorkshop(int hall, Vector3 at)
+        {
+            var w = WorkshopAt(hall);
+            int n = Workshop.Deliver(w, Save.carriedShards);
+            if (n <= 0) return 0;
+            Save.carriedShards -= n;
+            AudioManager.Play("clink");
+            Pop?.Invoke(at, w.shards + "/" + Balance.CommissionShards, Palette.Teal);
+            Changed?.Invoke();
+            return n;
+        }
+
+        /// <summary>Digger staff: shards straight onto a commission bench.</summary>
+        public void DiggerDeliversToWorkshop(int hall, int n)
+        {
+            if (Workshop.Deliver(WorkshopAt(hall), n) > 0) Changed?.Invoke();
+        }
+
+        /// <summary>Restoration work on a commission: a press by you, or a restorer's seconds.</summary>
+        public void WorkOnCommission(int hall, float amount, Vector3 at, bool byHand)
+        {
+            var w = WorkshopAt(hall);
+            float before = Workshop.Progress(w);
+            string done = Workshop.Work(w, amount, Cases);
+            if (byHand) AudioManager.Play("slot_snap");
+            if (done != null)
+            {
+                AudioManager.Play("chime");
+                Pop?.Invoke(at, "Commission ready", Palette.Teal);
+                if (byHand) Say($"Commission finished: a piece in the style of the {Cases[done].Name}. Sell it at the ticket booth.");
+                Changed?.Invoke();
+            }
+            else if (byHand || (int)(before * 10) != (int)(Workshop.Progress(w) * 10)) Changed?.Invoke();   // restorers: every 10%
+        }
+
+        /// <summary>Pick a finished commission piece up from a bench.</summary>
+        public bool TakeCommission(int hall)
+        {
+            if (TrayFull) return false;
+            string id = Workshop.Take(WorkshopAt(hall));
+            if (id == null) return false;
+            Save.carriedCommission = id;
+            AudioManager.Play("pickup");
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Courier staff: takes a piece off a bench (null if none).</summary>
+        public string CourierTakesCommission(int hall)
+        {
+            string id = Workshop.Take(WorkshopAt(hall));
+            if (id != null) Changed?.Invoke();
+            return id;
+        }
+
+        /// <summary>Sell a commission piece at the booth: yours (id = null) or one the Courier brings.</summary>
+        public void SellCommission(Vector3 at, string courierPiece = null)
+        {
+            string id = courierPiece ?? Save.carriedCommission;
+            if (string.IsNullOrEmpty(id) || !Cases.TryGetValue(id, out var c)) return;
+            if (courierPiece == null) Save.carriedCommission = null;
+            int coins = Workshop.Price(c.Hall, Save.rating);
+            Save.coins += coins; Save.commissionsSold++;
+            AudioManager.Play("register");
+            Pop?.Invoke(at, "+" + coins, Palette.Gold);
+            EconomyLog.Note(this, $"commission sold: {c.Name} style (+{coins})");
+            Changed?.Invoke();
         }
 
         void CheckCurator()

@@ -55,6 +55,10 @@ namespace RL.Presentation
             transform.localPosition = _base + new Vector3(0f, y, 0f);
         }
 
+        readonly Sprite[] _still = new Sprite[1];
+        /// <summary>One-frame "animation" without a new array every frame (Day 24: no garbage per frame).</summary>
+        Sprite[] Still(Sprite s) { _still[0] = s; return _still; }
+
         (Sprite[] frames, bool flip) Pick(bool moving)
         {
             if (directions.Length == 0) return (null, false);
@@ -70,7 +74,7 @@ namespace RL.Presentation
                 flip = _dir == 3 || _dir == 4 || _dir == 5;
             }
             // Carrying: keep the tray in the hands when standing still too (first carry frame), not the empty-handed idle.
-            Sprite[] f = Carrying && d.carry.Length > 0 ? (moving ? d.carry : new[] { d.carry[0] }) : (moving ? d.walk : d.idle);
+            Sprite[] f = Carrying && d.carry.Length > 0 ? (moving ? d.carry : Still(d.carry[0])) : (moving ? d.walk : d.idle);
             if (f == null || f.Length == 0) f = d.idle;
             return (f, flip);
         }

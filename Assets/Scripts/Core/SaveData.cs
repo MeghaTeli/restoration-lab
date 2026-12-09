@@ -61,6 +61,11 @@ namespace RL.Core
         public List<int> toured = new List<int>();                   // later halls whose first-case guide is finished
         public double playSeconds;                                   // time played on this save (economy run log)
         public SettingsSave settings = new SettingsSave();
+        // endless play
+        public List<WorkshopSave> workshops = new List<WorkshopSave>();   // one per fully restored hall
+        public string carriedCommission;                             // case id of a commission piece in your hands
+        public Dictionary<string, int> staffLevels = new Dictionary<string, int>();   // role -> level (1 if missing)
+        public long commissionsSold;
 
         public bool Has(string unlock) => unlocks.Contains(unlock);
     }
@@ -96,6 +101,9 @@ namespace RL.Core
             s.journal ??= new List<string>();
             s.toured ??= new List<int>();
             s.settings ??= new SettingsSave();
+            s.workshops ??= new List<WorkshopSave>();
+            s.staffLevels ??= new Dictionary<string, int>();
+            foreach (var w in s.workshops) w.ready ??= new List<string>();
             s.version = SaveData.CurrentVersion;
         }
 
