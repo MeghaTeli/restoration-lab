@@ -38,7 +38,9 @@ Everything for the itch.io page in one place. The texts are drafts: change any w
 > - Flag forgeries for a bounty. Put finished artifacts on display and watch the hall come back to life.
 > - Sell tickets, buy upgrades, and hire a digger, a courier, a ticket clerk, cleaners and restorers. Train them
 >   to work faster.
-> - When a hall is finished it never goes quiet: collectors send commissions your staff can run on their own.
+> - When a hall is finished it never goes quiet: collectors walk in with the piece they want in a thought cloud.
+>   Restore it, keep spares in the storeroom, and hand it over. Your staff can run it all on their own.
+> - Keep the floor clean: visitors leave litter, and a dirty museum closes until it is swept.
 > - After dark, lead a lantern tour through your displays.
 >
 > **Fair puzzles.** Each case has exactly one correct solution; a validator checks every case on every change.

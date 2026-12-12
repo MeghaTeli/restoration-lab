@@ -12,6 +12,8 @@ namespace RL.Presentation
     public class GuideMarkers : MonoBehaviour
     {
         public static GuideMarkers I { get; private set; }
+        /// <summary>Where the golden trail leads right now (null: nowhere). The guide bot follows it.</summary>
+        public static Station Target => I != null ? I._target : null;
         static readonly Color Glow = new Color(1f, 0.82f, 0.32f);
 
         const int MaxDots = 40;
@@ -33,7 +35,12 @@ namespace RL.Presentation
         void Awake()
         {
             I = this;
-            _dot ??= MakeDot(); _ringSprite ??= MakeRing(); _arrowSprite ??= MakeArrow();
+            // Unity's null check, not ??: with domain reload off (Enter Play Mode options) these statics outlive the
+            // play session but their textures are destroyed when it ends, and ?? keeps the dead ones - so the golden
+            // trail showed only on the first Play after a recompile (playtest: "where is the golden light?")
+            if (_dot == null) _dot = MakeDot();
+            if (_ringSprite == null) _ringSprite = MakeRing();
+            if (_arrowSprite == null) _arrowSprite = MakeArrow();
             var unlit = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
             var mat = unlit != null ? new Material(unlit) : null;     // glow ignores the hall lighting
             for (int i = 0; i < MaxDots; i++) _dots.Add(Make("Trail " + i, _dot, "Floor", 30000, mat));

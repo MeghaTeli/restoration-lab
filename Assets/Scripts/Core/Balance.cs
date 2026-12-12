@@ -58,10 +58,10 @@ namespace RL.Core
             new UnlockDef("satchel10", "Large satchel",     3000, "Carry 10 shards", "satchel8"),
             // Endless play: staff that keep finished halls working (Workshop, Litter)
             new UnlockDef("clerk",     "Hire a Ticket clerk", 1500, "Sam collects ticket money at the booth for you"),
-            new UnlockDef("cleaner1",  "Hire a Cleaner",    1200, "Sweeps up the litter visitors drop"),
+            new UnlockDef("cleaner1",  "Hire a Cleaner",    1200, "Mops the dirty floor visitors leave"),
             new UnlockDef("cleaner2",  "Second Cleaner",    2800, "Two cleaners keep both halls spotless", "cleaner1"),
-            new UnlockDef("restorer1", "Hall I Restorer",   3000, "Restores collectors' commissions at the Hall I bench", null, 1),
-            new UnlockDef("restorer2", "Hall II Restorer",  6000, "Restores collectors' commissions at the Roman workbench", null, 2),
+            new UnlockDef("restorer1", "Hall I Restorer",   3000, "Restores collector orders at the Hall I bench", null, 1),
+            new UnlockDef("restorer2", "Hall II Restorer",  6000, "Restores collector orders at the Roman workbench", null, 2),
         }.AsReadOnly();
 
         // ---- endless play: commissions (Workshop) once a hall is fully restored
@@ -71,6 +71,14 @@ namespace RL.Core
         public const float RestorerWorkPerSecond = 0.5f; // a level-1 restorer: 20 s per piece
         public const int CommissionShelf = 3;            // finished pieces waiting at a bench before work stops
         public static int CommissionPay(int hall) => hall >= 2 ? 650 : 400;
+
+        // ---- collectors and the storeroom: finished pieces are kept in the storeroom (the Hall I workshop shelves)
+        // until a collector walks in wanting one; their thought cloud shows which piece.
+        public const int StoreroomSize = 8;
+        public const float CollectorEverySeconds = 50f;  // a new collector at most this often, while a hall takes commissions
+        public const float CollectorPatience = 150f;     // seconds a collector waits at the counter before leaving
+        public const int MaxCollectors = 2;              // waiting at the same time (two counter spots)
+        public const float CollectorWantsStock = 0.6f;   // chance they ask for a piece you already have, when you have any
 
         // ---- staff levels: every role trains from level 1 to StaffMaxLevel, each level 25% faster
         public const int StaffMaxLevel = 5;
@@ -85,10 +93,26 @@ namespace RL.Core
         public const float ClerkSeconds = 10f;           // a level-1 clerk empties the booth this often
         public const float CleanerSweepSeconds = 1.5f;
 
-        // ---- litter: visitors drop it; each piece lowers the ticket rate until it is swept up
-        public const float LitterChancePerStop = 0.3f;
+        // ---- litter: the more visitors, the more litter; each piece lowers the ticket rate until it is swept up,
+        // and a museum this dirty closes (no visitors, no tickets) until it is clean enough again.
+        public const float LitterbugChance = 0.25f;      // about 1 visitor in 4 drops one piece of litter; the rest are tidy
         public const int MaxLitter = 24;
         public const float LitterPenaltyEach = 0.025f, LitterFloor = 0.7f;
+        public const int LitterClosed = 8;               // this much litter closes the museum ...
+        public const int LitterReopen = 3;               // ... until it is down to this much
+        public const int LitterWarn = 5;                 // a warning before it closes (5, 6, 7 dirty patches)
+
+        /// <summary>The museum's state for the player: open and clean, a warning (closing soon), or closed.</summary>
+        public enum Cleanness { Clean, Warning, Closed }
+        public static Cleanness CleannessOf(int litter, bool closed) =>
+            closed ? Cleanness.Closed : litter >= LitterWarn ? Cleanness.Warning : Cleanness.Clean;
+
+        /// <summary>Closed: how many more patches to mop before it opens again.</summary>
+        public static int PatchesToReopen(int litter) => Math.Max(0, litter - LitterReopen);
+        /// <summary>Closed for cleaning? Closes at LitterClosed, opens again at LitterReopen or less (in between it
+        /// stays as it was, so it does not flicker open and shut with every piece).</summary>
+        public static bool ClosedForCleaning(int litter, bool wasClosed) =>
+            litter >= LitterClosed || (wasClosed && litter > LitterReopen);
 
         public static UnlockDef Unlock(string id) => Unlocks.FirstOrDefault(u => u.Id == id);
 

@@ -48,6 +48,7 @@ namespace RL.Presentation
             Application.targetFrameRate = 60;
             if (GetComponent<PerfOverlay>() == null) gameObject.AddComponent<PerfOverlay>();   // F3 (Day 24)
             LoadContent();
+            SaveSystem.Frozen = false;                 // a new scene: saving is safe again (guide demo swap)
             Save = SaveSystem.Load() ?? SaveCodec.Fresh();
             double away = SaveCodec.SecondsAway(Save, DateTime.UtcNow);
             long offline = Balance.OfflineCoins(Save.rating, DisplayedCount, away);
@@ -74,7 +75,7 @@ namespace RL.Presentation
         void Update()
         {
             // Tickets: one ticket every 60 / visitors-per-minute seconds, at most 9 waiting.
-            _ticketTimer += Time.deltaTime;
+            if (!ClosedForCleaning) _ticketTimer += Time.deltaTime;        // closed: nobody buys a ticket
             double every = Balance.SecondsPerTicket(Save.rating, DisplayedCount) / Balance.Cleanliness(Litter);
             if (_ticketTimer >= every)
             {
@@ -112,8 +113,38 @@ namespace RL.Presentation
         public int Carried => Excavation.Carried(Save);
         public bool HandsFree => Carried == 0 && !TrayFull;
         /// <summary>Litter on the floor right now (LitterManager): fewer visitors until it is swept.</summary>
-        public int Litter { get; set; }
-        public float VisitorsPerMinute => Balance.VisitorsPerMinute(Save.rating, DisplayedCount) * Balance.Cleanliness(Litter);
+        public int Litter { get; private set; }
+        /// <summary>The player carries the mop (MopStation): walking over dirty floor cleans it. Not saved.</summary>
+        public bool HasMop { get; set; }
+        /// <summary>Too much litter: the museum is closed (no visitors, no tickets) until it is clean enough.</summary>
+        public bool ClosedForCleaning { get; private set; }
+        public float VisitorsPerMinute => ClosedForCleaning ? 0f : Balance.VisitorsPerMinute(Save.rating, DisplayedCount) * Balance.Cleanliness(Litter);
+
+        /// <summary>LitterManager reports the litter on the floor; this opens and closes the museum.</summary>
+        bool _warned;
+        public void SetLitter(int litter)
+        {
+            int before = Litter;
+            Litter = litter;
+            bool closed = Balance.ClosedForCleaning(litter, ClosedForCleaning);
+            // one warning on the way up (5 of 8), again only after it was clean below the line
+            if (litter < Balance.LitterWarn) _warned = false;
+            else if (!_warned && !closed && litter > before)
+            {
+                _warned = true;
+                AudioManager.Play("hint");
+                Say(Tips.WarningText(litter));
+            }
+            if (closed != ClosedForCleaning)
+            {
+                ClosedForCleaning = closed;
+                AudioManager.Play(closed ? "thud" : "unlock");
+                Say(closed ? $"Closed for cleaning! {litter} dirty patches: no visitors come in until you mop it down to {Balance.LitterReopen} (or hire a Cleaner)."
+                           : "Clean again: the museum is open and visitors are coming back.");
+                EconomyLog.Note(this, closed ? $"closed for cleaning ({litter} dirty patches)" : "open again after cleaning");
+            }
+            Changed?.Invoke();
+        }
         /// <summary>Shards in the satchel that no bench can take right now (the case already has all it needs, or
         /// there is no case): they go back to storage when you pick up an artifact, so they never block you.</summary>
         public bool SpareShards => Carried > 0 && (ActiveCase == null || ShardsDelivered >= ShardsRequired);
@@ -151,9 +182,9 @@ namespace RL.Presentation
         // ------------------------------------------------------------------ shards
         public void TakeShards(Vector3 at)
         {
-            if (TrayFull) { Say(CarryingPiece ? "Your hands are full: sell the commission at the booth first." : "Your hands are full with an artifact. Take it to the hall first."); return; }
+            if (TrayFull) { Say(CarryingPiece ? "Your hands are full: put the piece in the storeroom or give it to a collector first." : "Your hands are full with an artifact. Take it to the hall first."); return; }
             int room = Capacity - Carried;
-            if (room <= 0) { Say("Your satchel is full (" + Capacity + "). Upgrade it in Staff & Upgrades."); return; }
+            if (room <= 0) { Say("Your satchel is full (" + Capacity + "). Upgrade it at the Upgrades desk."); return; }
             int n = Math.Min(room, Balance.ShardsPerCrateVisit);
             Save.carriedShards += n;
             AudioManager.Play("pickup");
@@ -165,7 +196,7 @@ namespace RL.Presentation
         /// Returns the dirty shards found, 0 until the find.</summary>
         public int DigShards(ref int strokes, Vector3 at)
         {
-            if (TrayFull) { Say(CarryingPiece ? "Your hands are full: sell the commission at the booth first." : "Your hands are full with an artifact. Take it to the hall first."); return 0; }
+            if (TrayFull) { Say(CarryingPiece ? "Your hands are full: put the piece in the storeroom or give it to a collector first." : "Your hands are full with an artifact. Take it to the hall first."); return 0; }
             if (Carried >= Capacity) { Say("Your satchel is full (" + Capacity + "). Wash the shards at the basin and lay them out."); return 0; }
             int n = Excavation.Dig(Save, ref strokes, Capacity);
             AudioManager.Play("dig");
@@ -315,7 +346,7 @@ namespace RL.Presentation
         public bool PickUpArtifact()
         {
             if (Save.waiting.Count == 0) return false;
-            if (!CanTakeArtifact) { Say(CarryingPiece ? "Sell the commission at the ticket booth first." : "Put your shards on the bench before carrying an artifact."); return false; }
+            if (!CanTakeArtifact) { Say(CarryingPiece ? "Put the piece you carry in the storeroom first." : "Put your shards on the bench before carrying an artifact."); return false; }
             if (SpareShards) { Say(Carried + " spare shards go back to storage."); Save.carriedShards = 0; Save.carriedDirty = 0; }
             Save.carriedArtifact.Add(Save.waiting[0]);
             Save.waiting.RemoveAt(0);
@@ -376,7 +407,9 @@ namespace RL.Presentation
             !Save.Has(u.Id) && Save.coins >= u.Cost && (u.Requires == null || Save.Has(u.Requires)) && HallReady(u);
 
         /// <summary>A hall's restorer can only be hired once that hall is fully restored (its workshop is open).</summary>
-        public bool HallReady(UnlockDef u) => u.Hall == 0 || Workshop.Open(u.Hall, Save, Cases);
+        public bool HallReady(UnlockDef u) =>
+            u.Id == "cleaner2" ? HallGate.Opened                  // the second cleaner works in Hall II: once it is open
+                               : u.Hall == 0 || Workshop.Open(u.Hall, Save, Cases);
 
         public bool Buy(string unlockId)
         {
@@ -460,8 +493,10 @@ namespace RL.Presentation
             if (done != null)
             {
                 AudioManager.Play("chime");
-                Pop?.Invoke(at, "Commission ready", Palette.Teal);
-                if (byHand) Say($"Commission finished: a piece in the style of the {Cases[done].Name}. Sell it at the ticket booth.");
+                Pop?.Invoke(at, "Piece ready", Palette.Teal);
+                if (byHand) Say(CollectorWants(done) != null
+                    ? $"Finished: the {Cases[done].Name} piece. A collector is waiting for it at the counter by the ticket booth!"
+                    : $"Finished: a piece in the style of the {Cases[done].Name}. Keep it in the storeroom (Hall I workshop shelves) until a collector asks for it.");
                 Changed?.Invoke();
             }
             else if (byHand || (int)(before * 10) != (int)(Workshop.Progress(w) * 10)) Changed?.Invoke();   // restorers: every 10%
@@ -471,34 +506,92 @@ namespace RL.Presentation
         public bool TakeCommission(int hall)
         {
             if (TrayFull) return false;
-            string id = Workshop.Take(WorkshopAt(hall));
+            var w = WorkshopAt(hall);
+            string id = Workshop.Take(w, w.ready.Find(x => CollectorWants(x) != null));   // a collector's piece first
             if (id == null) return false;
             Save.carriedCommission = id;
             AudioManager.Play("pickup");
+            Say(CollectorWants(id) != null ? $"The {Cases[id].Name} piece: a collector is waiting for it at the counter by the ticket booth."
+                                           : $"The {Cases[id].Name} piece: keep it in the storeroom (the tall shelves in the Hall I workshop).");
             Changed?.Invoke();
             return true;
         }
 
-        /// <summary>Courier staff: takes a piece off a bench (null if none).</summary>
-        public string CourierTakesCommission(int hall)
+        /// <summary>Courier staff: takes a piece off a bench, this one if given (null if none).</summary>
+        public string CourierTakesCommission(int hall, string want = null)
         {
-            string id = Workshop.Take(WorkshopAt(hall));
+            string id = Workshop.Take(WorkshopAt(hall), want);
             if (id != null) Changed?.Invoke();
             return id;
         }
 
-        /// <summary>Sell a commission piece at the booth: yours (id = null) or one the Courier brings.</summary>
-        public void SellCommission(Vector3 at, string courierPiece = null)
+        // ------------------------------------------------------------------ the storeroom and collectors
+        /// <summary>The collector waiting at a counter who wants this piece, or null.</summary>
+        public Collector CollectorWants(string id) =>
+            string.IsNullOrEmpty(id) ? null : Collector.Waiting.FirstOrDefault(c => c.Wish == id && c.AtCounter);
+
+        /// <summary>Put the piece in your hands in the storeroom.</summary>
+        public bool StorePiece(Vector3 at)
+        {
+            if (!CarryingPiece) return false;
+            if (Storeroom.Full(Save)) { Say($"The storeroom is full ({Balance.StoreroomSize} pieces): wait for collectors to buy some."); return false; }
+            string id = Save.carriedCommission;
+            Storeroom.Put(Save, id);
+            Save.carriedCommission = null;
+            AudioManager.Play("storage");
+            Pop?.Invoke(at, Save.storeroom.Count + "/" + Balance.StoreroomSize, Palette.Teal);
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Take a piece out of the storeroom (the one a waiting collector wants).</summary>
+        public bool TakeFromStoreroom(string want)
+        {
+            if (TrayFull) return false;
+            string id = Storeroom.Take(Save, want);
+            if (id == null) return false;
+            Save.carriedCommission = id;
+            AudioManager.Play("pickup");
+            Say(CollectorWants(id) != null ? $"The {Cases[id].Name} piece: take it to the collector at the counter."
+                                           : $"The {Cases[id].Name} piece. No collector is asking for it yet: put it back on the shelf, or keep it until one comes.");
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Courier staff: a piece out of the storeroom (null if it is not there).</summary>
+        public string CourierTakesFromStoreroom(string want)
+        {
+            string id = Storeroom.Take(Save, want);
+            if (id != null) Changed?.Invoke();
+            return id;
+        }
+
+        /// <summary>Courier staff: a piece into the storeroom. False when full (they keep carrying it).</summary>
+        public bool CourierStores(string id)
+        {
+            if (!Storeroom.Put(Save, id)) return false;
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Hand a piece to a collector: yours (courierPiece = null) or one the Courier brings. They pay.</summary>
+        public bool GiveToCollector(Collector who, Vector3 at, string courierPiece = null)
         {
             string id = courierPiece ?? Save.carriedCommission;
-            if (string.IsNullOrEmpty(id) || !Cases.TryGetValue(id, out var c)) return;
+            if (who == null || string.IsNullOrEmpty(id) || id != who.Wish || !Cases.TryGetValue(id, out var c)) return false;
             if (courierPiece == null) Save.carriedCommission = null;
-            int coins = Workshop.Price(c.Hall, Save.rating);
-            Save.coins += coins; Save.commissionsSold++;
+            bool gift = who.Practice && who.GiftPiece;
+            int coins = gift && Save.practiceSold ? 0 : Workshop.Price(c.Hall, Save.rating);   // replaying the walkthrough: no free money
+            if (gift) Save.practiceSold = true;
+            Save.coins += coins;
+            if (!who.Practice) Save.commissionsSold++;                // the walkthrough's practice sale is not a real order
             AudioManager.Play("register");
             Pop?.Invoke(at, "+" + coins, Palette.Gold);
-            EconomyLog.Note(this, $"commission sold: {c.Name} style (+{coins})");
+            if (courierPiece == null) Say($"Sold to the collector: the {c.Name} piece, {UIFactory.Coins(coins)} coins.");
+            EconomyLog.Note(this, $"collector bought: {c.Name} style (+{coins})");
+            who.Served();
             Changed?.Invoke();
+            return true;
         }
 
         void CheckCurator()

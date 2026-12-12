@@ -12,11 +12,24 @@ namespace RL.EditorTools
         // 2 = sharper world art (mipmaps, trilinear, high-quality compression) and uncompressed UI.
         // 3 = station floor markers in Assets/Art/Markers.
         // 4 = outline.png (outlined cards and slots of the Game UI design).
-        public override uint GetVersion() => 4;
+        // 5 = Journal clips (Resources/Clips): full size, no mipmaps, high-quality compression.
+        public override uint GetVersion() => 5;
 
         void OnPreprocessTexture()
         {
             var p = assetPath.Replace('\\', '/');
+            if (p.StartsWith("Assets/Resources/Clips/"))
+            {
+                var ci = (TextureImporter)assetImporter;
+                ci.textureType = TextureImporterType.Default;
+                ci.mipmapEnabled = false;                     // shown at or near full size: mipmaps only blur
+                ci.npotScale = TextureImporterNPOTScale.None;
+                ci.maxTextureSize = 4096;                     // 3840 x 1800 (the default 2048 would halve it)
+                ci.wrapMode = TextureWrapMode.Clamp;
+                ci.filterMode = FilterMode.Bilinear;
+                ci.textureCompression = TextureImporterCompression.CompressedHQ;
+                return;
+            }
             bool world = p.StartsWith("Assets/Art/Kenney/") || p.StartsWith("Assets/Art/Sprites/") || p.StartsWith("Assets/Resources/Artifacts/");
             bool ui = p.StartsWith("Assets/Resources/UI/") || p.StartsWith("Assets/Resources/ArtifactPieces/");   // pieces: drawn in the case sheet
             // Shards and the station floor markers: world scale (256 px per unit) but pivot in the centre.

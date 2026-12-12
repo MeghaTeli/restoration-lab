@@ -106,7 +106,7 @@ namespace RL.Presentation
             if (_pill == null && Hud.I != null && Hud.I.Root != null)
             {
                 var bg = UIFactory.Panel(Hud.I.Root, "Time of day", Palette.Glass, "pill");
-                bg.rectTransform.Box(1f, 1f, -132, -30, 220, 60);
+                bg.rectTransform.Box(1f, 1f, -24, -116, 220, 56);   // under the top-right buttons (Journal, Upgrades, Staff, Settings)
                 bg.raycastTarget = false;
                 _icon = UIFactory.Picture(bg.transform, "Icon", UIFactory.Icon("star"), Palette.Gold);
                 _icon.rectTransform.Box(0f, 0.5f, 18, 0, 30, 30);
@@ -115,6 +115,8 @@ namespace RL.Presentation
                 _pill = bg.gameObject;
             }
             if (_pill == null) return;
+            bool show = !Panels.IsOpen && !CaseSheet.IsOpen;      // never on top of the case sheet or a panel
+            if (_pill.activeSelf != show) _pill.SetActive(show);
             _label.text = PartName(time);
             _icon.color = Color.Lerp(Palette.Gold, new Color(0.75f, 0.82f, 1f), _night);
         }

@@ -22,7 +22,8 @@ namespace RL.Presentation
         {
             if (target == null) return;
             var goal = new Vector3(target.position.x + offset.x, target.position.y + offset.y, transform.position.z);
-            transform.position = Vector3.SmoothDamp(transform.position, goal, ref _vel, smoothTime);
+            // unscaled: the camera keeps following Maya while a lesson pauses the museum (Time.timeScale = 0)
+            transform.position = Vector3.SmoothDamp(transform.position, goal, ref _vel, smoothTime, Mathf.Infinity, Time.unscaledDeltaTime);
 
             var mouse = Mouse.current;
             if (mouse != null && !InputReader.Blocked) _zoom -= mouse.scroll.ReadValue().y * 0.0008f;

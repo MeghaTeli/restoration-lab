@@ -17,6 +17,7 @@ namespace RL.Presentation
     [RequireComponent(typeof(SpriteRenderer))]
     public class CharacterSprite : MonoBehaviour
     {
+        [Tooltip("The player: keeps animating while a lesson pauses the museum (Coach)")] public bool unscaled;
         [Tooltip("8 entries (E, NE, N, NW, W, SW, S, SE) or 2 entries (front SE, back NE)")]
         public DirectionFrames[] directions = new DirectionFrames[0];
         public float fps = 8f;
@@ -24,6 +25,9 @@ namespace RL.Presentation
 
         public Vector2 Velocity;      // set by the mover every frame
         public bool Carrying;         // set by CarryStack.Show: holds the tray even when standing still
+        [Tooltip("Optional: the same person holding the mop (the player; same directions as above)")]
+        public DirectionFrames[] mopDirections = new DirectionFrames[0];
+        public bool HoldingMop;       // set by PlayerController: use mopDirections
 
         /// <summary>For CarryStack: which view is showing, whether it is mirrored, and the bob this frame.</summary>
         public bool TwoWay => directions.Length > 0 && directions.Length < 8;
@@ -46,11 +50,11 @@ namespace RL.Presentation
                 float ang = Mathf.Atan2(Velocity.y, Velocity.x) * Mathf.Rad2Deg; // 0 = right, 90 = up
                 _dir = ((Mathf.RoundToInt(ang / 45f) % 8) + 8) % 8;              // 0 E, 1 NE, 2 N, 3 NW, 4 W, 5 SW, 6 S, 7 SE
             }
-            _t += Time.deltaTime * fps;
+            _t += (unscaled ? Time.unscaledDeltaTime : Time.deltaTime) * fps;
             var (frames, flip) = Pick(moving);
             if (frames != null && frames.Length > 0) _sr.sprite = frames[(int)_t % frames.Length];
             _sr.flipX = flip;
-            float y = moving ? Mathf.Abs(Mathf.Sin(_t * Mathf.PI / 2f)) * bob : Mathf.Sin(Time.time * 2f) * bob * 0.25f;
+            float y = moving ? Mathf.Abs(Mathf.Sin(_t * Mathf.PI / 2f)) * bob : Mathf.Sin((unscaled ? Time.unscaledTime : Time.time) * 2f) * bob * 0.25f;
             BobOffset = y;
             transform.localPosition = _base + new Vector3(0f, y, 0f);
         }
@@ -61,16 +65,17 @@ namespace RL.Presentation
 
         (Sprite[] frames, bool flip) Pick(bool moving)
         {
-            if (directions.Length == 0) return (null, false);
+            var set = HoldingMop && mopDirections != null && mopDirections.Length == directions.Length ? mopDirections : directions;
+            if (set.Length == 0) return (null, false);
             DirectionFrames d;
             bool flip = false;
-            if (directions.Length >= 8) d = directions[_dir];
+            if (set.Length >= 8) d = set[_dir];
             else
             {
                 // 2-direction art: up-ish directions use the back view, left-ish directions flip.
                 bool back = _dir == 1 || _dir == 2 || _dir == 3;
-                d = directions[Mathf.Min(back ? 1 : 0, directions.Length - 1)];
-                FacingBack = back && directions.Length > 1;
+                d = set[Mathf.Min(back ? 1 : 0, set.Length - 1)];
+                FacingBack = back && set.Length > 1;
                 flip = _dir == 3 || _dir == 4 || _dir == 5;
             }
             // Carrying: keep the tray in the hands when standing still too (first carry frame), not the empty-handed idle.

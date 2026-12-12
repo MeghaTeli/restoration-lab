@@ -50,12 +50,16 @@ namespace RL.Presentation
         Verb CommissionVerb()
         {
             var w = W;
-            if (w.ready.Count > 0 && !G.TrayFull) return new Verb($"Take commission ({w.ready.Count} ready)");
+            if (w.ready.Count > 0 && !G.TrayFull)
+            {
+                string want = w.ready.Find(id => G.CollectorWants(id) != null);
+                return new Verb(want != null ? $"Take the {G.Cases[want].Name} for the collector" : $"Take finished piece ({w.ready.Count} ready)");
+            }
             if (G.Save.carriedShards > 0 && Workshop.NeedsShards(w)) return new Verb("Deliver shards");
             if (G.Save.carriedDirty > 0 && Workshop.NeedsShards(w)) return new Verb("Wash the shards first", false);
-            if (Workshop.CanWork(w)) return new Verb($"Restore commission {Mathf.RoundToInt(Workshop.Progress(w) * 100)}%");
-            if (Workshop.ShelfFull(w)) return new Verb("Shelf full: sell the pieces", false);
-            return new Verb($"Commission: bring shards {w.shards}/{Balance.CommissionShards}", false);
+            if (Workshop.CanWork(w)) return new Verb($"Restore the piece {Mathf.RoundToInt(Workshop.Progress(w) * 100)}%");
+            if (Workshop.ShelfFull(w)) return new Verb("Bench full: take pieces to the storeroom", false);
+            return new Verb($"Collector order: bring shards {w.shards}/{Balance.CommissionShards}", false);
         }
 
         void UseCommission()
@@ -84,8 +88,9 @@ namespace RL.Presentation
             if (benchIndex == 0 && G.CommissionsAt(hall))
             {
                 var w = W;
-                if (w.ready.Count > 0) return $"{w.ready.Count} ready to sell";
-                return Workshop.CanWork(w) ? $"Commission {Mathf.RoundToInt(Workshop.Progress(w) * 100)}%" : $"Commission {w.shards}/{Balance.CommissionShards}";
+                if (w.ready.Exists(id => G.CollectorWants(id) != null)) return "Collector's piece!";
+                if (w.ready.Count > 0) return $"{w.ready.Count} finished";
+                return Workshop.CanWork(w) ? $"Restoring {Mathf.RoundToInt(Workshop.Progress(w) * 100)}%" : $"Collector order: shards {w.shards}/{Balance.CommissionShards}";
             }
             if (!CaseHere) return null;
             if (!G.CaseOpenable) return "Shards " + G.ShardsDelivered + "/" + G.ShardsRequired;
