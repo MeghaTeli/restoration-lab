@@ -730,3 +730,12 @@ All play tests pass, including the full guide bot (198 s, no issues) with focus 
   started again on the next case. Now it counts as done once the player has made a correct choice (or only that last
   card was left), and it never starts once any artifact has been restored, which also fixes existing saves.
   Test: `CaseGuideOnceTests`.
+
+## Day 30: history clean-up, developer keys off in Release
+
+- Git history rewritten so the credits only ever name Megha Teli (every commit of `credits.txt`); `main`,
+  `release/1.0.0` and the tag `g1-core-verified` force-pushed, merged branches deleted.
+- F5 (autopilot), F6 (its speed) and F7 (guide demo) are developer tools: they answer only in the Editor and in
+  Development builds (`Autopilot.KeysEnabled` = `Debug.isDebugBuild`). Their Settings rows moved to "For testing",
+  which a Release build does not show, and the help text and Controls page list them only there.
+- The "skip to the next time of day" testing key moved from F7 to F8: since the guide demo, F7 did both.

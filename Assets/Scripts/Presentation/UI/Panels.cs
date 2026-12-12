@@ -138,8 +138,8 @@ namespace RL.Presentation
             Para(c, "<b>How to play</b>\n• Take shards from the crates to the bench and open the case.\n• Place genuine shards, flag forgeries, store the rest.\n• Put the finished artifact on the glowing pedestal.\n• Collect ticket money at the booth; buy upgrades and staff.\n• Finished halls get collector orders: keep pieces in the storeroom, give collectors the one in their cloud.\n• Visitors bring in mud: take the mop from the blue bucket and walk over the dirt, or the museum closes.", 26);
             Row(c, Game.I.Save.cases.Count > 0 ? "Continue" : "Begin", Palette.Teal, Color.white, () => { AudioManager.Play("panel_close"); AudioManager.HallMusic(); CloseCurrent(); }, 110);
             Para(c, Application.isMobilePlatform ? "Drag on the left to move. Tap the big button to act."
-                : "Move with WASD or the arrow keys. Act with Space or E. Mouse wheel: zoom. F5: autopilot, F6: faster."
-                  + (Debug.isDebugBuild ? " F7: next time of day." : ""), 24, null, Palette.Muted);
+                : "Move with WASD or the arrow keys. Act with Space or E. Mouse wheel: zoom."
+                  + (Autopilot.KeysEnabled ? " F5: autopilot, F6: faster, F7: guide demo, F8: next time of day." : ""), 24, null, Palette.Muted);
             Row(c, "Credits", Palette.Sand, Palette.Ink, ShowCredits);
         }
 
@@ -522,11 +522,6 @@ namespace RL.Presentation
                       v => { if (PerfOverlay.I != null && PerfOverlay.On != v) PerfOverlay.I.Toggle(); });
 
             Section(c, "Play");
-            SwitchRow(c, "play", "Autopilot  (F5)", "Maya plays by herself; F6 changes the speed", Autopilot.On,
-                      v => { if (Autopilot.I != null && Autopilot.On != v) { Autopilot.I.Toggle(); CloseCurrent(); } });
-            InfoRow(c, "journal", "Guide demo  (F7)", Autopilot.DemoMode ? "Leave the demo and go back to your museum"
-                                                                     : "Watch Maya play a brand-new museum by following the guide. Your museum is kept",
-                    Autopilot.DemoMode ? "Exit" : "Watch", () => { CloseCurrent(); Autopilot.I?.SwitchDemo(); });
             InfoRow(c, "staff", "Staff and upgrades", "Hire people to keep every hall working", "Open", () => ShowUpgrades(1));
             InfoRow(c, "journal", "Guided lessons", "Dr. Nadia shows each feature again, step by step", "Replay",
                     () => { g.Save.tips.Clear(); g.Persist(); AudioManager.Play("ui_tap"); CloseCurrent(); g.Say("Lessons reset: Dr. Nadia will guide you through each feature again."); });
@@ -540,6 +535,12 @@ namespace RL.Presentation
             if (Debug.isDebugBuild)   // Editor and development builds only: tools for testing and the timed runs
             {
                 Section(c, "For testing");
+                // the autopilot and the guide demo are developer tools, like their keys F5-F7 (Release builds: neither)
+                SwitchRow(c, "play", "Autopilot  (F5)", "Maya plays by herself; F6 changes the speed", Autopilot.On,
+                          v => { if (Autopilot.I != null && Autopilot.On != v) { Autopilot.I.Toggle(); CloseCurrent(); } });
+                InfoRow(c, "journal", "Guide demo  (F7)", Autopilot.DemoMode ? "Leave the demo and go back to your museum"
+                                                                         : "Watch Maya play a brand-new museum by following the guide. Your museum is kept",
+                        Autopilot.DemoMode ? "Exit" : "Watch", () => { CloseCurrent(); Autopilot.I?.SwitchDemo(); });
                 SwitchRow(c, "unlock", "Reviewer mode", "Every upgrade unlocked and lots of coins", g.Save.settings.reviewerUnlock, v => g.SetReviewerUnlock(v));
                 SwitchRow(c, "journal", "Playtest log", "Writes a blind playtest's session to the save folder (Day 27)", PlaytestLog.On,
                           v => { if (PlaytestLog.I != null) PlaytestLog.I.Set(v); });
@@ -564,11 +565,13 @@ namespace RL.Presentation
             var keys = new System.Collections.Generic.List<(string key, string what)>
             {
                 ("WASD / arrow keys", "Walk"), ("Space or E", "Use the station in front of you"),
-                ("Mouse wheel", "Zoom in and out"), ("F3", "Performance panel"), ("F5", "Autopilot on / off"),
-                ("F6", "Autopilot speed: 1x, 2x, 4x"), ("F7", "Guide demo: watch a new museum played by the guide"), ("F12", "Screenshot (saved to Pictures\\Restoration Lab)"),
+                ("Mouse wheel", "Zoom in and out"), ("F3", "Performance panel"), ("F12", "Screenshot (saved to Pictures\\Restoration Lab)"),
                 ("Case sheet", "Drag a shard onto a gap, or click the shard and then the gap"),
             };
-            if (Debug.isDebugBuild) keys.Insert(6, ("F7", "Skip to the next time of day (testing only)"));   // #16
+            if (Autopilot.KeysEnabled)   // developer tools: Editor and development builds only (#16)
+                keys.InsertRange(4, new[] { ("F5", "Autopilot on / off (testing only)"), ("F6", "Autopilot speed: 1x, 2x, 4x (testing only)"),
+                                            ("F7", "Guide demo: watch a new museum played by the guide (testing only)"),
+                                            ("F8", "Skip to the next time of day (testing only)") });
             foreach (var (key, what) in keys) InfoRow(c, null, key, what, null, null);
             Row(c, "Back to settings", Palette.Sand, Palette.Ink, ShowSettings, 76);
         }

@@ -61,8 +61,9 @@ namespace RL.Presentation
         void Update()
         {
             var k = Keyboard.current;
-            // F7 is a testing shortcut: Editor and development builds only (#16), so players cannot skip to night
-            if (Debug.isDebugBuild && k != null && k.f7Key.wasPressedThisFrame) SkipToNextPart();
+            // F8 is a testing shortcut: Editor and development builds only (#16), so players cannot skip to night
+            // (it was F7 until the guide demo took that key)
+            if (Debug.isDebugBuild && k != null && k.f8Key.wasPressedThisFrame) SkipToNextPart();
             float t = time + Time.deltaTime / Mathf.Max(10f, dayLength);
             if (t >= 1f) _day++;
             time = Mathf.Repeat(t, 1f);
