@@ -7,6 +7,7 @@
 // Nothing is skipped or faked, so the hall, the lighting and the economy progress exactly as in normal play.
 // F7 starts the guide demo instead: a brand-new museum (on its own save slot, yours is kept) where Maya does only
 // what Dr. Nadia's lessons show, pausing on each card long enough to read it. F7 again returns to your own museum.
+// The keys are developer tools: they work in the editor and in Development builds, never in a Release build.
 using System.Collections.Generic;
 using System.Linq;
 using RL.Core;
@@ -35,11 +36,15 @@ namespace RL.Presentation
         Vector3 _lastPos; float _stuck;
         GameObject _pill; Text _pillText; int _pillSpeed = -1;
 
+        /// <summary>F5, F6 and F7 answer only in the editor and in Development builds; players of a Release build
+        /// never trigger them by accident. Tests can still call Toggle() and SwitchDemo() directly.</summary>
+        public static bool KeysEnabled => Debug.isDebugBuild;
+
         void Awake() => I = this;
 
         void Update()
         {
-            var k = Keyboard.current;
+            var k = KeysEnabled ? Keyboard.current : null;
             if (k != null && k.f5Key.wasPressedThisFrame) Toggle();
             if (k != null && k.f6Key.wasPressedThisFrame) { _speed = (_speed + 1) % Speeds.Length; if (_on) Time.timeScale = Speeds[_speed]; }
             if (k != null && k.f7Key.wasPressedThisFrame) { SwitchDemo(); return; }
