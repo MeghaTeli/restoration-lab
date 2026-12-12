@@ -8,17 +8,13 @@ namespace RL.Presentation
 {
     public class DeskStation : Station
     {
-        public override Verb CurrentVerb()
-        {
-            if (!G.Has("magnifier")) { var u = Balance.Unlock("magnifier"); return new Verb($"Magnifier · {u.Cost}", G.Save.coins >= u.Cost); }
-            return new Verb("Upgrades");
-        }
-        public override void Use()
-        {
-            if (!G.Has("magnifier")) G.Buy("magnifier");
-            else Panels.ShowUpgrades();
-        }
-        public override string Bubble() => G.Has("magnifier") ? null : "!";
-        public override Color BubbleColor => Palette.Red;
+        // The Upgrades desk always opens Upgrades (playtest audit: before the Magnifier was bought it only sold the
+        // Magnifier, so "walk to the Upgrades desk and open it" could not work). The Magnifier is a card in there.
+        public override Verb CurrentVerb() => new Verb("Upgrades");
+        public override void Use() { if (!Autopilot.On || Autopilot.FollowsGuide) Panels.ShowUpgrades(); }   // the autopilot buys without the panel
+        public override string Bubble() => Ready() ? "Upgrade ready!" : null;
+        public override Color BubbleColor => Palette.Gold;
+
+        static bool Ready() => Panels.LabTab.Any(id => { var u = Balance.Unlock(id); return u != null && !G.Save.Has(u.Id) && G.CanBuy(u); });
     }
 }

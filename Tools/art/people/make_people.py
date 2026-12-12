@@ -4,7 +4,7 @@ painted faces (eyes with highlights, brows, blush, smile), styled hair, sleeves 
 rim light and a soft dark outline. Rendered with bake_sprites.py in the same light and angle
 as the props.
 
-    python make_people.py <output folder>
+    python make_people.py <output folder> [names...]   (names: render only those, e.g. cleaner)
 
 Writes Assets/Art/Sprites/Characters/<name>/<name>_<front|back>_<idle|walk|carry>_<n>.png
 (256 x 512, pivot = bottom centre, feet 12 px above the bottom; front = facing SE, back =
@@ -157,6 +157,21 @@ def backpack(col): return lambda: B.merge(box(-0.24, -0.12, 0.26, 0.46, -0.1, 0.
 def shovel(k):
     m = B.merge(cyl(0.0, 0.2, 0.015, 0.06, 0.52, C("8A5A34")), box(-0.05, 0.07, 0.0, 0.12, 0.17, 0.23, C("9AA0A6")))
     return B.rotate_about(m, "r", 32 * k, (0, 0.44, 0.2))
+def mop(k):
+    """A floor mop gripped in the right hand (right_arm=35 puts the hand at c 0.106, y 0.288, r 0.165): the handle runs
+    through the hand, leaning forward so the head rests on the floor in front of the feet; it rocks with the walk."""
+    hc, hy, hr = 0.106, 0.288, 0.165
+    m = B.merge(cyl(hc, hr, 0.016, 0.03, 0.66, C("B07A46")),                     # wooden handle, through the hand
+                box(hc - 0.035, hc + 0.035, 0.03, 0.075, hr - 0.04, hr + 0.04, C("8C969E")),   # metal clamp
+                box(hc - 0.06, hc + 0.06, 0.0, 0.045, hr - 0.13, hr + 0.13, C("D7EAF0")),     # mop head (strands)
+                box(hc - 0.064, hc + 0.064, 0.0, 0.014, hr - 0.134, hr + 0.134, C("8FB9C9")))   # wet underside
+    m = B.rotate_about(m, "r", 24 + 6 * k, (hc, hy, hr))                       # bottom forward, rocking with the walk
+    return B.translate(m, 0, 0.03, 0)
+def overalls(col):
+    """Work overalls: bib and straps over the shirt, the museum's cleaning crew uniform."""
+    return lambda: B.merge(ell(0.0, 0.34, 0, 0.122, 0.11, 0.152, C(col)), box(0.1, 0.124, 0.33, 0.45, -0.07, 0.07, C(col)),
+                           box(0.06, 0.1, 0.42, 0.47, -0.1, -0.07, C(col)), box(0.06, 0.1, 0.42, 0.47, 0.07, 0.1, C(col)),
+                           box(0.118, 0.126, 0.36, 0.4, -0.04, 0.04, C("F2C14E")))         # yellow name badge
 def tablet(k):      return box(0.15, 0.175, 0.28, 0.42, 0.11, 0.25, C("3B2C24"))
 def ticket_roll(k): return B.merge(box(0.13, 0.21, 0.27, 0.32, 0.12, 0.23, C("F6EFE3")), box(0.13, 0.21, 0.32, 0.335, 0.12, 0.23, C("C4344C")))
 
@@ -164,6 +179,8 @@ def ticket_roll(k): return B.merge(box(0.13, 0.21, 0.27, 0.32, 0.12, 0.23, C("F6
 CAST = [
     ("maya", "Maya", "Player: restorer", dict(skin="tan", hair="bun", hair_col="3B2318", iris="5A3A22", lashes=True, freckles=True,
         shirt="F1E9DA", collar="FFFFFF", pants="4F5D6B", shoes="5A3A28", extras=[apron("1F8A7E"), loupe])),
+    ("maya_mop", "Maya", "Player with the mop (MopStation)", dict(skin="tan", hair="bun", hair_col="3B2318", iris="5A3A22", lashes=True, freckles=True,
+        shirt="F1E9DA", collar="FFFFFF", pants="4F5D6B", shoes="5A3A28", extras=[apron("1F8A7E"), loupe], prop=mop, right_arm=35)),
     ("omar", "Omar", "Staff: dig crew", dict(skin="brown", hair="short", hair_col="1E1410", beard="2A1C14", shirt="C9A86A", collar="B8955A",
         pants="6F5B45", shoes="4A3426", extras=[safari_hat, scarf("C4344C")], prop=shovel, right_arm=-20)),
     ("leo", "Leo", "Staff: courier", dict(skin="light", hair="buzz", hair_col="B5762E", iris="3C6FA8", freckles=True, shirt="3C6FA8",
@@ -172,6 +189,8 @@ CAST = [
         shirt="F1E9DA", sleeve="23395B", long_sleeves=True, pants="23395B", shoes="2A1E1A", extras=[blazer("23395B"), scarf("D6A84A")], prop=tablet, right_arm=-35)),
     ("sam", "Sam", "Ticket clerk", dict(skin="light", hair="buzz", hair_col="3B2318", shirt="F7F3EC", pants="2E2A28", shoes="2A1E1A",
         extras=[vest("C4344C"), cap("1F8A7E")], prop=ticket_roll, right_arm=-25)),
+    ("cleaner", "Cleaner", "Staff: cleaning crew", dict(skin="tan", hair="buzz", hair_col="2A1C14", shirt="DCEFF5", collar="BFDCE6",
+        pants="2E6C8A", shoes="2A2A2E", extras=[overalls("2E6C8A"), cap("2E6C8A")], prop=mop, right_arm=35)),
     ("visitor_a", "Visitor A", "Visitor: tourist", dict(skin="light", hair="long", hair_col="E0B860", iris="3C8DBC", lashes=True,
         shirt="7B5EA7", pants="3E5C76", extras=[sun_hat("E9D9B0"), camera])),
     ("visitor_b", "Visitor B", "Visitor: student", dict(skin="brown", hair="curly", hair_col="1E1410", shirt="4FB286", pants="2E3A4E",
@@ -186,7 +205,9 @@ FACING = {"front": 22, "back": -112}     # turned ~20 deg towards / away from th
 
 def main():
     root = os.path.join(OUT, "Assets/Art/Sprites/Characters")
+    only = set(sys.argv[2:])                 # optional: render only these (e.g. "cleaner")
     for key, name, role, spec in CAST:
+        if only and key not in only: continue
         d = os.path.join(root, key); os.makedirs(d, exist_ok=True)
         for facing, yaw in FACING.items():
             B.render_character(B.rotate(person("idle", 0, spec), yaw), os.path.join(d, f"{key}_{facing}_idle_0.png"), line=2)
@@ -194,6 +215,7 @@ def main():
                 for f in range(4):
                     B.render_character(B.rotate(person(pose, f, spec), yaw), os.path.join(d, f"{key}_{facing}_{pose}_{f}.png"), line=2)
         print("rendered", key, flush=True)
+    if only and "maya" not in only: return
     for fn in os.listdir(os.path.join(root, "maya")):
         shutil.copy(os.path.join(root, "maya", fn), os.path.join(root, fn.replace("maya_", "base_", 1)))
 

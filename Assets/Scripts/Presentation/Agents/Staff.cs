@@ -3,9 +3,10 @@
 // hidden until hired, except Sam, who always stands at the ticket booth and only starts collecting once hired.
 // Training a role (Staffing.Train, the Staff panel) makes them walk and work faster: Balance.StaffSpeed.
 //   Digger   - shards for the current case, and for the commissions of finished halls (crate or pit, basin, bench)
-//   Courier  - finished artifacts to their display; then commission pieces from the benches to the booth to sell
+//   Courier  - finished artifacts to their display; then collectors' pieces (storeroom or bench -> the collector),
+//              then finished pieces from the benches to the storeroom
 //   Restorer - one per finished hall: works on that hall's commissions at its bench
-//   Cleaner  - up to two: sweeps up the litter visitors drop
+//   Cleaner  - up to two: mops the dirty floor visitors leave
 //   Clerk    - Sam: empties the ticket booth every few seconds
 // Staff never teleport: if there is no route they wait and try again (StaffPathTests checks the layout).
 using System.Collections;
@@ -38,7 +39,7 @@ namespace RL.Presentation
             while (true)
             {
                 yield return new WaitForSeconds(0.5f);
-                bool hired = Game.I.Has(HireId);
+                bool hired = Game.I.Has(HireId) && (hall < 2 || HallGate.Opened);   // Hall II staff wait for the hall to open
                 var sr = walker != null && walker.body != null ? walker.body.GetComponent<SpriteRenderer>() : null;
                 if (sr != null && role != Role.Clerk) sr.enabled = hired;
                 if (!hired) { if (stack != null) stack.Show(0, null); continue; }
@@ -103,21 +104,63 @@ namespace RL.Presentation
         {
             var g = Game.I;
             if (g.Save.waiting.Count > 0) { yield return CarryArtifact(); yield break; }
-            // then commission pieces: bench -> ticket booth
+            // 1. a waiting collector whose piece we have: storeroom or bench -> the collector
+            foreach (var who in Collector.Waiting.ToList())
+            {
+                if (!who.AtCounter || g.Save.carriedCommission == who.Wish) continue;
+                if (g.Save.storeroom.Contains(who.Wish)) { yield return Deliver(who, Station.All.OfType<StoreroomStation>().FirstOrDefault(), true); yield break; }
+                int h = g.Save.workshops.Where(w => w.ready.Contains(who.Wish)).Select(w => w.hall).FirstOrDefault();
+                if (h != 0) { yield return Deliver(who, Station.In<BenchStation>(h, b => b.benchIndex == 0), false); yield break; }
+            }
+            // 2. finished pieces: bench -> storeroom
+            if (Storeroom.Full(g.Save)) yield break;
             int hall = 0;
             foreach (int h in new[] { 1, 2 }) if (g.WorkshopOpen(h) && g.WorkshopAt(h).ready.Count > 0) { hall = h; break; }
             if (hall == 0) yield break;
             var bench = Station.In<BenchStation>(hall, b => b.benchIndex == 0);
-            var booth = Station.All.OfType<BoothStation>().FirstOrDefault();
-            if (bench == null || booth == null) yield break;
+            var store = Station.All.OfType<StoreroomStation>().FirstOrDefault();
+            if (bench == null || store == null) yield break;
             yield return Walk(bench);
             if (!At(bench)) yield break;
             string id = g.CourierTakesCommission(hall);
             if (id == null) yield break;                         // the player took it meanwhile
             stack.Show(0, id);
-            yield return Walk(booth);
+            var waiting = g.CollectorWants(id);                  // someone came for it while we walked: straight there
+            if (waiting != null && waiting.Counter != null) { yield return HandOver(waiting, id); yield break; }
+            yield return Walk(store);
+            if (g.CourierStores(id)) { stack.Show(0, null); AudioManager.Play("storage"); yield break; }
+            // the storeroom filled up meanwhile: back on the bench shelf, never lost
+            g.WorkshopAt(hall).ready.Add(id);
             stack.Show(0, null);
-            g.SellCommission(booth.Top, id);                    // even without a route the piece is never lost
+        }
+
+        /// <summary>Fetch a collector's piece from the storeroom or a bench and hand it over.</summary>
+        IEnumerator Deliver(Collector who, Station from, bool storeroom)
+        {
+            var g = Game.I;
+            if (from == null) yield break;
+            yield return Walk(from);
+            if (!At(from) || who == null || !who.AtCounter) yield break;
+            int hall = from.hall;
+            string id = storeroom ? g.CourierTakesFromStoreroom(who.Wish) : g.CourierTakesCommission(hall, who.Wish);
+            if (id == null) yield break;
+            if (id != who.Wish)                                    // the wanted one went meanwhile: put this one back
+            {
+                if (storeroom) g.CourierStores(id); else g.WorkshopAt(hall).ready.Add(id);
+                yield break;
+            }
+            stack.Show(0, id);
+            yield return HandOver(who, id);
+        }
+
+        IEnumerator HandOver(Collector who, string id)
+        {
+            var g = Game.I;
+            if (who != null && who.Counter != null) yield return Walk(who.Counter);
+            stack.Show(0, null);
+            if (who != null && who.AtCounter && g.GiveToCollector(who, who.Counter.Top, id)) yield break;
+            // they left meanwhile: the piece goes to the storeroom (or back to its bench), never lost
+            if (!g.CourierStores(id) && g.Cases.TryGetValue(id, out var c)) g.WorkshopAt(c.Hall).ready.Add(id);
         }
 
         IEnumerator CarryArtifact()
@@ -155,13 +198,19 @@ namespace RL.Presentation
         // ------------------------------------------------------------------ cleaner
         IEnumerator CleanerLoop()
         {
-            var litter = LitterManager.Nearest(transform.position, this);
+            // the nearest dirt this cleaner can actually walk to (a Hall II cleaner cannot reach Hall I while the
+            // corridor gate is shut); before, an unreachable patch was cleaned from afar without anyone moving
+            var walk = Game.I.Layout.Walkable();
+            LitterStation litter = null;
+            foreach (var l in LitterManager.ByDistance(transform.position, this))
+                if (GridPath.Find(walk, walker.Cell, l.StandCell(walker.Cell)) != null) { litter = l; break; }
             if (litter == null) { yield return new WaitForSeconds(1.5f); yield break; }
             litter.claimedBy = this;
             yield return Walk(litter);
-            if (litter == null) yield break;                     // someone else swept it
+            if (litter == null) yield break;                     // the player mopped it meanwhile
+            if (!At(litter)) { litter.claimedBy = null; yield break; }   // did not get there: never clean from afar
             yield return new WaitForSeconds(Wait(Balance.CleanerSweepSeconds));
-            if (litter != null) litter.Sweep(byStaff: true);
+            if (litter != null && At(litter)) litter.Sweep(byStaff: true);
         }
 
         // ------------------------------------------------------------------ clerk

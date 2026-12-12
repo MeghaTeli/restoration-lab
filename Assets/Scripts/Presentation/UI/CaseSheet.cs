@@ -21,6 +21,9 @@ namespace RL.Presentation
         static GridLayoutGroup _grid;
         static int _bench;
         static string _selected;
+        /// <summary>The shard picked in the tray (null if none) and how many actions were accepted (Coach lessons).</summary>
+        public static string Selected => _selected;
+        public static int Accepted { get; private set; }
         public static bool IsOpen => _root != null && _root.gameObject.activeSelf;
 
         /// <summary>Builds the sheet and connects it to the game (called by Hud at Play).</summary>
@@ -160,7 +163,7 @@ namespace RL.Presentation
             if (_selected == null) { SetFeedback(Feedback.Text("select_first"), Palette.Red); return; }
             string before = Game.I.ActiveCase.Id;
             var r = Game.I.Act(_selected, kind);
-            if (r.Accepted) _selected = null;
+            if (r.Accepted) { _selected = null; Accepted++; }
             AfterAction(before);
         }
 
@@ -180,6 +183,7 @@ namespace RL.Presentation
             if (_selected == null) { SetFeedback(Feedback.Text("select_first"), Palette.Red); return; }
             string before = Game.I.ActiveCase.Id;
             var r = Game.I.Act(_selected, ActionKind.Place, _bench, slot);
+            if (r.Accepted) Accepted++;
             if (r.Accepted) { _justPlaced = (_bench, slot); _selected = null; }
             else if (r.Mistake) _justRefused = (_bench, slot);
             AfterAction(before);

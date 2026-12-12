@@ -73,7 +73,8 @@ namespace RL.Presentation
         /// <summary>Follows the tray: front or back view, mirrored with the body, bobbing with the walk.</summary>
         void Place()
         {
-            bool tray = _body != null && _body.TwoWay;
+            // with the mop in her hands there is no tray: what she carries floats over her head, so it stays visible
+            bool tray = _body != null && _body.TwoWay && !_body.HoldingMop;
             bool back = tray && _body.FacingBack;
             Vector2 at = !tray ? new Vector2(0f, headHeight) : back ? trayBack : trayFront;
             if (tray && _body.Flipped) at.x = -at.x;

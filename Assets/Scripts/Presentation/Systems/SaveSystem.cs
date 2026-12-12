@@ -8,12 +8,19 @@ namespace RL.Presentation
 {
     public static class SaveSystem
     {
-        const string Key = "restoration_lab_save_v1";
+        public const string DefaultKey = "restoration_lab_save_v1";
+        /// <summary>The PlayerPrefs key. Tests (the guide bot) use their own, so they never touch your real save.</summary>
+        public static string Key = DefaultKey;
+        /// <summary>The guide demo (F7) plays on this key, so your own museum is never touched.</summary>
+        public const string DemoKey = "restoration_lab_guide_demo";
+        /// <summary>True while the scene is being swapped (guide demo on/off): nothing is written to the wrong slot.</summary>
+        public static bool Frozen;
 
         public static SaveData Load() => SaveCodec.FromJson(PlayerPrefs.GetString(Key, ""));
 
         public static void Write(SaveData s)
         {
+            if (Frozen) return;
             PlayerPrefs.SetString(Key, SaveCodec.ToJson(s));
             PlayerPrefs.Save();
         }

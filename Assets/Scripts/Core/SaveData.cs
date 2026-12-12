@@ -59,6 +59,7 @@ namespace RL.Core
         public int curatorIndex;
         public bool tutorialDone;                                    // Hall I's first-case guide is finished
         public List<int> toured = new List<int>();                   // later halls whose first-case guide is finished
+        public List<string> tips = new List<string>();               // first-time tips already done (Tips)
         public double playSeconds;                                   // time played on this save (economy run log)
         public SettingsSave settings = new SettingsSave();
         // endless play
@@ -66,6 +67,8 @@ namespace RL.Core
         public string carriedCommission;                             // case id of a commission piece in your hands
         public Dictionary<string, int> staffLevels = new Dictionary<string, int>();   // role -> level (1 if missing)
         public long commissionsSold;
+        public bool practiceSold;                                    // the walkthrough's practice sale paid once (replays pay nothing)
+        public List<string> storeroom = new List<string>();          // finished pieces kept for collectors (case ids)
 
         public bool Has(string unlock) => unlocks.Contains(unlock);
     }
@@ -100,10 +103,12 @@ namespace RL.Core
             s.unlocks ??= new List<string>();
             s.journal ??= new List<string>();
             s.toured ??= new List<int>();
+            s.tips ??= new List<string>();
             s.settings ??= new SettingsSave();
             s.workshops ??= new List<WorkshopSave>();
             s.staffLevels ??= new Dictionary<string, int>();
             foreach (var w in s.workshops) w.ready ??= new List<string>();
+            s.storeroom ??= new List<string>();
             s.version = SaveData.CurrentVersion;
         }
 

@@ -51,7 +51,7 @@ namespace RL.Presentation
         public override Color BubbleColor => Palette.Purple;
 
         /// <summary>true if a tour could start right now (the autopilot asks).</summary>
-        public bool Ready => Active == null && CurrentVerb().Enabled;
+        public bool Ready => Active == null && !Locked && CurrentVerb().Enabled;   // never a lantern in closed Hall II
 
         // ------------------------------------------------------------------ the tour
         void Begin()
@@ -169,7 +169,7 @@ namespace RL.Presentation
             var w = go.GetComponent<PathWalker>();
             w.enabled = true;
             var spawner = FindAnyObjectByType<VisitorSpawner>();
-            var exit = spawner != null ? (spawner.entrance.x, spawner.entrance.y) : (1, 13);
+            var exit = spawner != null ? (spawner.entrance.x, spawner.entrance.y) : (1, 17);
             if (w.GoTo(exit)) { float until = Time.time + 60f; while (!w.Idle && Time.time < until) yield return null; }
             Destroy(go);
         }

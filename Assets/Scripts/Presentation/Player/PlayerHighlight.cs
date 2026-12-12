@@ -16,7 +16,7 @@ namespace RL.Presentation
 
         void LateUpdate()
         {
-            float t = Time.time;
+            float t = Time.unscaledTime;   // keeps pulsing while a lesson pauses the museum
             if (ring != null)
             {
                 ring.transform.position = transform.position;
