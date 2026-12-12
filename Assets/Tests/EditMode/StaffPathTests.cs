@@ -11,7 +11,7 @@ namespace RL.Tests
 {
     public class StaffPathTests
     {
-        static readonly (int c, int r) DiggerSpawn = (3, 3), CourierSpawn = (7, 6), Entrance = (1, 13), PlayerSpawn = (3, 6);
+        static readonly (int c, int r) DiggerSpawn = (3, 3), CourierSpawn = (7, 6), Entrance = (1, 17), PlayerSpawn = (3, 6);
 
         // Gate open: Hall II's stations are only used once its corridor is open (LoaderTests checks it is shut before).
         static HallLayout Load()

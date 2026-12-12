@@ -79,9 +79,9 @@ namespace RL.Tests
             var bench = h.ByRole("bench").Single(o => o.C >= 14);
             foreach (var o in new[] { bench }.Concat(h.ByRole("basin")).Concat(h.ByRole("dig_site")).Concat(h.ByRole("plinth")).Concat(h.ByRole("showcase")))
             {
-                var stand = GridPath.StandCell(w, (o.C + o.Entry.W - 1, o.R + o.Entry.H - 1), (1, 13));
+                var stand = GridPath.StandCell(w, (o.C + o.Entry.W - 1, o.R + o.Entry.H - 1), (1, 17));
                 Assert.IsTrue(stand.HasValue, $"{o.Entry.Role} at {o.C},{o.R} has no free cell");
-                Assert.IsNotNull(GridPath.Find(w, (1, 13), stand.Value), $"{o.Entry.Role} at {o.C},{o.R} unreachable from the entrance");
+                Assert.IsNotNull(GridPath.Find(w, (1, 17), stand.Value), $"{o.Entry.Role} at {o.C},{o.R} unreachable from the entrance");
             }
         }
     }

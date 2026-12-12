@@ -53,6 +53,9 @@ namespace RL.Core
                     int c = station.c + dc, r = station.r + dr;
                     if ((dc == 0 && dr == 0) || c < 0 || r < 0 || c >= w || r >= h || !walkable[c, r]) continue;
                     int d = System.Math.Abs(c - from.c) + System.Math.Abs(r - from.r);
+                    // prefer the side facing the camera (larger c + r is drawn in front): standing behind a tall
+                    // shelf hid Maya completely (playtest)
+                    d += dc + dr < 0 ? 8 : dc + dr == 0 ? 2 : 0;
                     if (d < bestD) { bestD = d; best = (c, r); }
                 }
             return best;

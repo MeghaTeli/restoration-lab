@@ -62,6 +62,8 @@ namespace RL.EditorTools
             rb.gravityScale = 0f;
             var col = player.AddComponent<CircleCollider2D>(); col.radius = 0.12f;
             var pc = player.AddComponent<PlayerController>(); pc.body = body; pc.stack = stack;
+            const string mopSet = OwnChars + "/maya_mop/maya_mop";            // Maya holding the mop (make_people.py)
+            if (File.Exists(mopSet + "_front_walk_0.png")) body.mopDirections = new[] { OwnSet(mopSet, "front"), OwnSet(mopSet, "back") };
             AddHighlights(player);
 
             var cam = new GameObject("Main Camera");
@@ -85,8 +87,8 @@ namespace RL.EditorTools
                 ("Courier", Staff.Role.Courier, (7, 6), "leo", "", 1, Color.white),
                 ("Restorer (Hall I)", Staff.Role.Restorer, (7, 2), "base", "restorer1", 1, new Color(1f, 0.96f, 0.88f)),
                 ("Restorer (Hall II)", Staff.Role.Restorer, (27, 2), "base", "restorer2", 2, new Color(1f, 0.96f, 0.88f)),
-                ("Cleaner 1", Staff.Role.Cleaner, (5, 12), "base", "cleaner1", 1, new Color(0.78f, 0.9f, 1f)),
-                ("Cleaner 2", Staff.Role.Cleaner, (20, 9), "base", "cleaner2", 2, new Color(0.78f, 0.9f, 1f)),
+                ("Cleaner 1", Staff.Role.Cleaner, (5, 15), "cleaner", "cleaner1", 1, Color.white),   // own sprites: overalls, cap, mop
+                ("Cleaner 2", Staff.Role.Cleaner, (20, 9), "cleaner", "cleaner2", 2, Color.white),
             };
             foreach (var (name, role, cell, who, hire, hallNo, tint) in staffList)
             {
@@ -103,12 +105,13 @@ namespace RL.EditorTools
             litter.sprites = new[] { "litter_a", "litter_b" }.Select(n => AssetDatabase.LoadAssetAtPath<Sprite>($"{RenderedProps}/{n}.png")).Where(s => s != null).ToArray();
             MakePerson("Dr. Nadia (curator)", (13, 2), out _, out _, "nadia");
 
+            new GameObject("Collectors").AddComponent<CollectorManager>();   // collectors come for finished pieces
             var spawner = new GameObject("Visitors").AddComponent<VisitorSpawner>();
             var looks = new[] { "visitor_a", "visitor_b", "visitor_c", "visitor_d" };
             spawner.templates = new GameObject[looks.Length];
             for (int i = 0; i < looks.Length; i++)
             {
-                var template = MakePerson("Visitor Template " + looks[i], (1, 13), out var vb, out _, looks[i]);
+                var template = MakePerson("Visitor Template " + looks[i], (1, 17), out var vb, out _, looks[i]);
                 template.AddComponent<PathWalker>().body = vb;
                 template.transform.SetParent(spawner.transform);
                 template.SetActive(false);
@@ -288,7 +291,7 @@ namespace RL.EditorTools
             var root = new GameObject("Objects").transform; root.SetParent(hall);
             int count = 0;
             var displayIndex = new Dictionary<string, int>();   // next index per kind of display (pedestal, plinth, showcase)
-            BoothStation booth = null; SpriteRenderer cash = null;
+            BoothStation booth = null; SpriteRenderer cash = null, boothSprite = null;
             foreach (var o in L.Objects.OrderBy(x => x.R).ThenBy(x => x.C))
             {
                 var e = o.Entry;
@@ -309,7 +312,8 @@ namespace RL.EditorTools
                         for (int dc = 0; dc < e.W; dc++)
                             renderers.Add(Renderer($"Sprite_{dc}_{dr}", go.transform, sprite, "World", Bottom(o.C + dc, o.R + dr)));
                 if (!e.IsBlocking) foreach (var sr in renderers) { sr.sortingLayerName = "Floor"; sr.sortingOrder = 100; }
-                if (e.IsBlocking) AddFootprint(go, o);
+                // the booth's canopy overhangs its tiles; the sign gets only a sliver (wider closed the path beside it: guide bot)
+                if (e.IsBlocking) AddFootprint(go, o, e.Role == "booth" ? 0.3f : e.Role == "sign" ? 0.08f : 0f);
                 if (IsCandle(sprite)) AddCandleLight(go.transform, LightHeights[BaseName(sprite)]);
                 AddRevival(go, o, root);
                 count++;
@@ -327,8 +331,14 @@ namespace RL.EditorTools
                         break;
                     case "desk": AddStation<DeskStation>(go, o).reach = 1.1f; break;
                     case "gate": go.AddComponent<HallGate>(); break;      // the corridor to Hall II
-                    case "booth": booth = AddStation<BoothStation>(go, o); booth.reach = 1.3f; break;
-                    case "cash": cash = renderers[0]; break;
+                    case "booth": booth = AddStation<BoothStation>(go, o); booth.reach = 1.5f; boothSprite = renderers[0]; break;   // a bigger footprint (canopy): a bigger reach
+                    case "cash":
+                        cash = renderers[0];
+                        if (boothSprite != null) PutOnCounter(go, cash, boothSprite);   // the coins lie on the booth, not on the floor
+                        break;
+                    case "shelf": AddStation<StoreroomStation>(go, o).reach = 1.1f; break;   // the storeroom (collectors' pieces)
+                    case "counter": AddStation<CounterStation>(go, o).reach = 1.2f; break;   // where a collector waits
+                    case "mop": AddStation<MopStation>(go, o); break;                         // the mop bucket: clean dirty floor
                     case "pedestal":
                     case "cabinet":
                     case "plinth":       // Hall II
@@ -439,6 +449,9 @@ namespace RL.EditorTools
                 case "bench2": return new Color(0.15f, 0.85f, 0.8f, 0.45f);    // teal, faint until bought
                 case "desk": return new Color(0.7f, 0.5f, 1f, 0.95f);          // purple: upgrades
                 case "booth": return new Color(0.35f, 0.9f, 0.4f, 0.95f);      // green: money
+                case "counter": return new Color(0.35f, 0.9f, 0.4f, 0.95f);    // green too: collectors pay here
+                case "shelf": return new Color(0.15f, 0.85f, 0.8f, 0.95f);     // teal: the storeroom
+                case "mop": return new Color(0.3f, 0.7f, 1f, 0.95f);           // blue: cleaning, like the basin
                 default: return new Color(1f, 0.82f, 0.3f, 0.95f);             // gold: pedestals and cabinet
             }
         }
@@ -455,9 +468,23 @@ namespace RL.EditorTools
             sr.sortingOrder = 101;
         }
 
-        static void AddFootprint(GameObject go, HallObject o)
+        /// <summary>The ticket money pile on the booth's counter (playtest: on the floor it lay in the walkway).
+        /// A sorting group just in front of the booth keeps it drawn over the counter but under people in front.</summary>
+        static void PutOnCounter(GameObject go, SpriteRenderer coins, SpriteRenderer booth)
         {
-            float c0 = o.C - 0.5f, r0 = o.R - 0.5f, c1 = o.C + o.Entry.W - 0.5f, r1 = o.R + o.Entry.H - 0.5f;
+            var b = booth.bounds;
+            go.transform.position = booth.transform.position + new Vector3(0f, -0.02f, 0f);
+            var group = go.AddComponent<SortingGroup>();
+            group.sortingLayerName = "World";
+            coins.sortingLayerName = "World"; coins.sortingOrder = 0;
+            coins.transform.position = new Vector3(b.center.x - 0.06f, b.min.y + b.size.y * 0.4f, 0f);   // the table top (40% up the sprite)
+            coins.transform.localScale = coins.transform.localScale * 0.8f;
+        }
+
+        /// <summary>Blocks walking over the object's tiles; margin (in tiles) grows it for props wider than their tiles.</summary>
+        static void AddFootprint(GameObject go, HallObject o, float margin = 0f)
+        {
+            float c0 = o.C - 0.5f - margin, r0 = o.R - 0.5f - margin, c1 = o.C + o.Entry.W - 0.5f + margin, r1 = o.R + o.Entry.H - 0.5f + margin;
             var pts = new[] { Center(c0, r0), Center(c1, r0), Center(c1, r1), Center(c0, r1) };
             var poly = go.AddComponent<PolygonCollider2D>();
             poly.points = pts.Select(v => (Vector2)(v - go.transform.position)).ToArray();

@@ -1,9 +1,11 @@
 // Assets/Scripts/Core/Workshop.cs
 // Endless play. Once a hall is fully restored its workbench does not fall silent: collectors send commissions.
 // Bring CommissionShards shards to the bench (Hall II's are dug up and washed, as for its cases), restore the piece
-// (presses of the action button, or a Restorer working on their own), carry it to the ticket booth and sell it.
-// Up to CommissionShelf finished pieces wait at the bench. Digger, Restorer and Courier can run the whole loop.
-// The piece is named after one of the hall's own artifacts (a collector wants "one like it"), in rotation.
+// (presses of the action button, or a Restorer working on their own), and keep it in the storeroom until a
+// collector walks in wanting it (their thought cloud shows which piece); hand it over and they pay.
+// Up to CommissionShelf finished pieces wait at the bench, StoreroomSize in the storeroom. Digger, Restorer and
+// Courier can run the whole loop. A piece copies one of the hall's own artifacts, in rotation, except when a
+// collector asks for one you do not have: the bench makes that one next.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,7 +19,8 @@ namespace RL.Core
         public int shards;                                // at the bench for the current commission
         public float work;                                // restoration done on it so far
         public int jobs;                                  // commissions finished here (picks the next piece's name)
-        public List<string> ready = new List<string>();   // finished pieces waiting to be sold (case ids they copy)
+        public List<string> ready = new List<string>();   // finished pieces waiting at the bench (case ids they copy)
+        public string next;                               // a collector's wish to make next (null = the rotation)
     }
 
     public static class Workshop
@@ -52,18 +55,21 @@ namespace RL.Core
             if (!CanWork(w) || amount <= 0f) return null;
             w.work += amount;
             if (w.work < Balance.CommissionWork) return null;
-            string id = PieceFor(w.hall, w.jobs, cases);
+            string id = !string.IsNullOrEmpty(w.next) ? w.next : PieceFor(w.hall, w.jobs, cases);
             w.ready.Add(id);
-            w.jobs++; w.shards = 0; w.work = 0f;
+            w.jobs++; w.shards = 0; w.work = 0f; w.next = null;
             return id;
         }
 
-        /// <summary>Take the oldest finished piece off the bench (you or the Courier). Null if none.</summary>
-        public static string Take(WorkshopSave w)
+        /// <summary>Take a finished piece off the bench (you or the Courier): this one if given and there, else the
+        /// oldest. Null if none.</summary>
+        public static string Take(WorkshopSave w, string want = null)
         {
             if (w.ready.Count == 0) return null;
-            string id = w.ready[0];
-            w.ready.RemoveAt(0);
+            int i = want != null ? w.ready.IndexOf(want) : 0;
+            if (i < 0) i = 0;
+            string id = w.ready[i];
+            w.ready.RemoveAt(i);
             return id;
         }
 
@@ -77,6 +83,64 @@ namespace RL.Core
         /// <summary>Coins for selling a piece: the hall's price, a little more with a good rating (up to +20% at 5 stars).</summary>
         public static int Price(int hall, float rating) =>
             (int)Math.Round(Balance.CommissionPay(hall) * (1f + 0.1f * Math.Max(0f, rating - 3f)));
+    }
+
+    /// <summary>The storeroom: finished pieces kept for collectors.</summary>
+    public static class Storeroom
+    {
+        public static bool Full(SaveData s) => s.storeroom.Count >= Balance.StoreroomSize;
+
+        public static bool Put(SaveData s, string id)
+        {
+            if (string.IsNullOrEmpty(id) || Full(s)) return false;
+            s.storeroom.Add(id);
+            return true;
+        }
+
+        /// <summary>Take this piece if it is there, else (want = null) the oldest. Null if there is none to take.</summary>
+        public static string Take(SaveData s, string want = null)
+        {
+            int i = want == null ? (s.storeroom.Count > 0 ? 0 : -1) : s.storeroom.IndexOf(want);
+            if (i < 0) return null;
+            string id = s.storeroom[i];
+            s.storeroom.RemoveAt(i);
+            return id;
+        }
+    }
+
+    /// <summary>Collectors: what the next one wants, and what it pays.</summary>
+    public static class Collectors
+    {
+        /// <summary>A piece from a hall that takes commissions: often one you already have (storeroom, a bench
+        /// shelf, your hands), otherwise any of those halls' artifacts. Null if no hall takes commissions.
+        /// roll and pick are random numbers in [0, 1).</summary>
+        public static string Wish(SaveData s, IDictionary<string, CaseDef> cases, IList<int> openHalls, double roll, double pick)
+        {
+            if (openHalls == null || openHalls.Count == 0) return null;
+            var stock = InStock(s).Where(id => cases.TryGetValue(id, out var c) && openHalls.Contains(c.Hall)).Distinct().ToList();
+            if (stock.Count > 0 && roll < Balance.CollectorWantsStock)
+                return stock[Math.Min(stock.Count - 1, (int)(pick * stock.Count))];
+            var all = cases.Values.Where(c => openHalls.Contains(c.Hall)).Select(c => c.Id).OrderBy(id => id, StringComparer.Ordinal).ToList();
+            return all.Count == 0 ? null : all[Math.Min(all.Count - 1, (int)(pick * all.Count))];
+        }
+
+        /// <summary>Every finished piece you have: storeroom, bench shelves and the one in your hands.</summary>
+        public static IEnumerable<string> InStock(SaveData s)
+        {
+            foreach (var id in s.storeroom) yield return id;
+            foreach (var w in s.workshops) foreach (var id in w.ready) yield return id;
+            if (!string.IsNullOrEmpty(s.carriedCommission)) yield return s.carriedCommission;
+        }
+
+        public static bool Have(SaveData s, string id) => InStock(s).Contains(id);
+
+        /// <summary>The wish is not in stock: its hall's bench makes it next (unless it already has a wish queued).</summary>
+        public static void Order(SaveData s, string id, IDictionary<string, CaseDef> cases)
+        {
+            if (string.IsNullOrEmpty(id) || Have(s, id) || !cases.TryGetValue(id, out var c)) return;
+            var w = Workshop.Get(s, c.Hall);
+            if (string.IsNullOrEmpty(w.next)) w.next = id;
+        }
     }
 
     /// <summary>Staff roles, how many of each you may hire, and their trained level.</summary>

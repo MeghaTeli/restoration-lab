@@ -433,3 +433,300 @@ Three failures for Day 26:
   shows "Restoration Lab 1.0.0" at the bottom (and "(development)" in debug builds); the playtest log quotes it.
 - `docs/Smoke_RC1.md`: the 10-minute smoke test on desktop and laptop, and Gate G5. Open P0/P1 issues: 0.
   Tests 98/98, validator ALL CASES OK. The Day 27 playtest fixes come in before the tag.
+
+## Day 29 prep: itch.io (Windows)
+The guide publishes WebGL and Android too; this game is Windows only, so Day 29 is one itch.io page with a download.
+- `Tools/art/make_store_art.py` makes `docs/Store/app_icon.png` (canopic jar on teal, 512x512), `itch_cover.png`
+  (630x500) and `itch_banner.png` (1260x300) from the hall render, the 4x jar render and Fredoka.
+- The icon is the .exe and window icon (`Assets/Art/Icon/app_icon.png`, set by Set Up Project and every build).
+- **Build Windows** now also writes `Builds/RestorationLab-1.0.0-windows.zip`: the game only (no `_DoNotShip`
+  debug folder, size report or playtest launcher).
+- F12 saves a screenshot to `Pictures\Restoration Lab` (for the store screenshots; players can use it too).
+- The Controls page lists F7 only in debug builds (it does nothing in Release, #16).
+- `docs/Store/itch_listing.md`: files, screenshot list, short and full description, page settings, checklist.
+- First 1.0.0 build: 296 MB (40 MB zipped). size_report.txt: the Characters atlas was 131 MB, World 33 MB,
+  UI_Shards 25 MB, all uncompressed RGBA (180 character frames packed at their full 256x512). The atlases now use
+  BC7 on Windows (AtlasBuilder), about a quarter of the size; the rebuild's size_report shows the new total.
+- Rebuilt with BC7: **158 MB** on disk (was 296), **36 MB** zipped. Characters 32 MB, World 8 MB, UI_Shards 6 MB.
+
+## Collectors, storeroom, reaction clouds, closed when dirty (before RC1)
+From play-testing: someone should come for the finished pieces, with a cloud showing what they want; a storeroom
+for spare pieces; visitors should show how they feel; and a dirty museum should stop getting visitors.
+- **Collectors** (`Agents/Collector.cs`, `CollectorManager`): once a hall takes commissions, a collector walks in
+  at most every 50 s (two at a time), waits on a gold counter mat by the ticket booth (`c` in the layout,
+  `CounterStation`) with a thought cloud of the piece they want and a patience bar (150 s). Hand it over and they
+  pay (same price as before); if you do not have it, the bench makes that piece next (`WorkshopSave.next`).
+  They leave cross if nobody brings it; nothing is lost. The booth no longer buys pieces.
+- **Storeroom** (`StoreroomStation`, the tall shelves in the Hall I workshop): holds 8 finished pieces. Store
+  what you finish; take out the one a collector wants. Bubble: "Storeroom 3/8", gold "Collector's piece!".
+- **Courier**: brings a waiting collector their piece (storeroom or bench), otherwise moves finished pieces from
+  the benches to the storeroom. **Autopilot** does the same, and sweeps first when the museum is closed.
+- **Thought clouds** (`UI/Clouds.cs`, art by `Tools/art/make_bubbles.py`): collectors' wishes; visitors' heart,
+  smile or wow at a display, a frown next to litter, an angry face when turned away, a coin when a collector is paid.
+- **Litter grows with visitors**: every third look at a display leaves a piece (was a 30% chance). At 8 pieces
+  the museum **closes for cleaning** (no new visitors, no tickets, the booth says "Closed: sweep up!", the pill
+  says "Closed"); it opens again at 3 or fewer. Cleaners sweep whatever appears.
+- Tests: `CollectorTests` (7): storeroom, wishes, ordering the wish next, bench takes the wanted piece, closing
+  and reopening, old saves. 105 tests pass.
+
+## First-time guidance for everything new
+Feedback: "as a first time user I should be guided for all new things". Dr. Nadia's card and the golden floor
+trail (the first-case guide) now also lead the player through each new thing the first time (`Core/Tips.cs`,
+`Hud.CurrentTip`), worked out from the save every frame; only "done" is saved (`SaveData.tips`):
+- **Collector orders**, step by step until the first sale: bring 4 shards (wash them in Hall II), lay them on
+  the bench, restore, pick the piece up, store it, take out the wanted one, hand it to the collector, or wait
+  for one. Quiet while a case is being worked on, unless a piece is in hand or a collector is waiting.
+- **Litter**: the first piece on the floor (until you sweep once or hire a Cleaner).
+- **Closed for cleaning**: every time, pointing at the nearest litter.
+- **Night tour**: the first night a tour can start, pointing at the lantern.
+- **Staff**: after the first sale, points at the Upgrades desk (until it is opened).
+- Tests: `TipsTests` (5). 110 tests pass.
+
+## Tidier visitors, roomier Hall I
+Feedback: not every visitor should make the floor dirty, and the hall was cramped to walk through.
+- **Litter**: only about 1 visitor in 4 (`Balance.LitterbugChance`) drops a single piece somewhere on the way;
+  the rest are tidy. Before, every third look at a display left a piece (about 2 in 3 visitors).
+- **Hall I**: removed the four info stands squeezed between the pedestals (rows 7 and 10), so each gap between
+  pedestals is now two cells wide instead of one and you can walk straight through the rows.
+
+## Mopping instead of litter, wide aisles in Hall I
+Feedback: Hall I was too cramped to work and clean in; there was nowhere to put the rubbish; cleaning should be
+mopping the floor where people walk, not picking up paper.
+- **Hall I aisles**: the three columns behind the first row of pedestals, the two visitor benches and the
+  sarcophagus in the middle of the floor moved to the front edge of the hall (row 13), next to the other
+  columns. The floor between the displays is now open all the way across (checked: every walkable tile is still
+  reachable from the entrance).
+- **Dirty floor**: visitors who bring in mud (about 1 in 4) leave a dirty patch with footprints where they stood
+  (`Resources/UI/dirt_a/b.png`, drawn by `Tools/art/make_mop_art.py`). No more paper litter, so no bin needed.
+- **The mop**: a blue-marked bucket near the ticket booth (`&`, `MopStation`). Take the mop and every dirty patch
+  you walk over is cleaned as you pass; you can still carry shards, artifacts and pieces while holding it. The
+  mop shows in your hand and swishes as you walk. Put it back at the bucket any time.
+- The tips, the museum-closed message, the booth bubble, How to play, the Cleaner's description and the
+  autopilot (fetches the mop first) all use the new mopping.
+
+## Guided lessons, a real cleaner, name badges
+Feedback: every new thing should pause the game and walk the player through it once, step by step ("click this,
+then this"), including Settings and Upgrades; the cleaner should look like a cleaner, with a mop and a badge.
+- **Coach** (`UI/Coach.cs`): the first time something new comes up, the museum pauses (`Time.timeScale = 0`:
+  visitors, staff, collectors, the clock and ticket money stop; Maya still walks, Coach steps her physics) and
+  Dr. Nadia's lesson card says exactly what to do, "STEP 2 OF 5". A bobbing gold arrow and a glowing frame
+  point at the button to click (`Resources/UI/coach_arrow.png`, `Tools/art/make_coach_art.py`); the golden
+  floor trail leads to the place to walk to. A step ends when you have done it, or with Next if it only
+  explains. Lessons (each once, saved in `SaveData.tips`):
+  case sheet (shards, clues, Place / Flag / Storage, Hint) · your HUD (coins, rating, visitors, hall card,
+  collect tickets, side buttons, Settings: open, what is there, close) · first upgrade (walk to the desk, read a
+  card, buy, Staff tab, close) · dirty floor (take the mop, walk over the dirt) · collector orders (shards,
+  restore, storeroom, collector; the museum runs while you wait for one) · staff (open, what each does, close)
+  · night tour. The first case's walking steps also pause the museum. Never during autopilot.
+  Settings > Help has "Guided lessons: Replay".
+- **Cleaner**: own sprites (`Tools/art/people/make_people.py cleaner`): blue overalls with a yellow badge, cap,
+  and a mop in hand. **Name badges** (`UI/NameTags.cs`) over every visible staff member ("Cleaner",
+  "Courier · Leo", ...) and over collectors.
+- Paused-safe: the dig animation, toasts and coin pops use unscaled time; Maya animates on unscaled time.
+
+## Walking: no more snagging, nothing under the booth
+Playtest: Maya caught on everything while walking and could stand under the ticket booth's canopy.
+- The player's collider now has a frictionless physics material (`PlayerController.Awake`). With Unity's
+  default friction the round collider gripped the corners of the diamond-shaped prop footprints; now it slides
+  along and around them.
+- The booth's footprint is 0.3 tiles bigger on every side (its canopy overhangs its 2x2 tiles), with a larger
+  reach so it can still be used from the same spots.
+- HUD: Journal, Upgrades and Staff moved from a tall column on the right edge (it covered the upgrades desk and
+  its bubbles on a laptop) to a compact row at the top right, beside the Settings gear.
+- Lesson card redesigned (playtest: "not clean"): dark card with a gold title and white text (it vanished on the
+  cream panels), a soft shadow, sized to its text; with a panel open it sits in the free strip at the very top
+  (or bottom), never over the panel's tabs, coins or close button. The time-of-day pill moved under the top-right
+  buttons (it covered Upgrades). The upgrade lesson's "buy" step also counts a purchase made one step early.
+
+## A bigger Hall I, coins on the counter, a mop in hand
+Playtest: the hall still felt congested; the coin pile and the mop bucket stood in the walkway; the mop did
+not look held.
+- **Hall I is 4 rows deeper** (museum floor rows 5-17, was 5-13), using the empty desert in front of it, so Hall
+  II, the corridor and the dig yard do not move. Two rows of pedestals four rows apart (rows 8 and 12), the
+  runner carpet between them, wide aisles, the front edge (columns, benches, sarcophagus) at row 17 and the
+  entrance at (1, 17). The desert (`make_outside.py`) and the tests follow the new entrance.
+- **Coins** are drawn on the booth's counter (`SceneBuilder.PutOnCounter`, a sorting group just in front of
+  the booth). **The mop bucket** stands against the left wall beside the entrance carpet.
+- **Mop in hand**: `make_people.py` renders `maya_mop` (Maya gripping the mop in her right hand, head on the
+  floor, rocking as she walks) and the cleaner the same way. `CharacterSprite.mopDirections` swaps Maya's frames
+  while she holds the mop.
+- Fix: a cleaner who had no route to a dirty patch (a Hall II cleaner while the corridor gate is shut) waited and
+  then cleaned it from afar, so dirt vanished with nobody moving. Cleaners now only pick dirt they can walk to,
+  and clean only when standing at it (`Staff.CleanerLoop`, `LitterManager.ByDistance`).
+
+## Hall II stays completely closed until it opens
+Playtest: Hall II should be closed and nothing should work there until the player unlocks it.
+- `Station.Locked` (Hall II while `HallGate.Opened` is false): no bubbles, no action button, no coloured floor
+  outlines (shown when the rope drops), and the player cannot use anything there.
+- Hall II staff (the second cleaner, the Hall II restorer) stay hidden and idle until it opens; the second
+  cleaner can only be hired once it is open ("When Hall II opens"). Visitors only visit open halls.
+- Lesson card over the case sheet: compact (smaller type, fits the strip between the case title and Hint) so it
+  no longer spills over the columns; big targets (board, shard tray, panel grid) get the glowing frame only, no
+  arrow over their heading; the time-of-day pill hides while the case sheet or a panel is open.
+- Lesson card colours follow the background: cream with dark text over the dark case sheet (it vanished there),
+  dark with white text over panels and the hall; a gold rim around it everywhere.
+- Camera follows Maya during a lesson pause (SmoothDamp on unscaled time); her highlight ring keeps pulsing.
+- Lessons wait until your hands are free: none starts while you carry an artifact or a finished piece (except
+  the collector-orders lesson, which is about carrying pieces). The mop itself works with full hands.
+
+## Strict closing for cleaning
+Playtest: when the floor is full of dirt no customer should come in, with clear guidance.
+- Three levels (`Balance.CleannessOf`): clean (0-4 patches), **warning** (5-7: the visitors pill turns yellow,
+  "Dirty 5/8", and Dr. Nadia warns once), **closed** (8: pill "CLOSED mop N more").
+- Closed is strict: no visitors spawn at all (the old "walk up and turn back" visitors are gone), no
+  collectors, no tickets; everyone inside stops at once, frowns and walks out without dropping more dirt.
+  Opens again at 3 patches or fewer (`Balance.PatchesToReopen`).
+- First time it closes, a paused lesson (`Tips.Closed`): why it closed, where the count is, take the mop, mop
+  the patches (live count) until it reopens. It also counts as the mop lesson. Runs even with full hands.
+- Tests: warning/closed levels, patches-to-reopen, the closed text (112 pass).
+- A "Storeroom" sign (teal tag, `NameTags`) at the foot of the workshop shelf, always shown, so the place for
+  finished collector pieces is easy to find even when it has no bubble.
+
+## First-play museum walkthrough (practice jobs, not waiting for situations)
+Playtest: guide the new player through every part of the museum, creating the situations instead of waiting.
+- `Coach` lesson `tour` runs once, right after the HUD lesson (after the first artifact is on display). The
+  museum is paused; for each place the player walks there (golden lights) and then hears what it is for:
+  shard crates, workbench, a display pedestal, the ticket booth.
+- Practice jobs it sets up (`Step.OnStart`): a dirty patch near you (take the mop, mop it); a practice copy of
+  your first artifact in your hands (store it in the Storeroom); a practice collector who wants it
+  (`CollectorManager.Send`, `Collector.Practice`: patient, not counted as a real sale) - take it out of the
+  Storeroom and hand it over at the counter. The practice sale pays once (`SaveData.practiceSold`), replays pay
+  nothing for the gift piece.
+- Then the Upgrades desk (grid, Staff tab, close), the Journal (open, close), the lantern for night tours, and
+  where Hall II opens. It also counts as the mop and staff lessons.
+
+## Case sheet lesson in plain words, one button at a time
+Playtest: "Now decide. Genuine and it belongs here: click Place..." was not understandable, and it stayed on
+screen after the case sheet closed.
+- One idea per step, each with the arrow on that exact thing: the case sheet, the CASE FILE, click a shard, its
+  clues, then PLACE / FLAG FORGERY / STORAGE explained one by one.
+- The first decision is guided with the answer: `Coach.FirstChoice` uses `CaseRules.Decide` to say what this
+  shard is ("This one is FAKE...") and puts the arrow on the right button.
+- Closing the case sheet stops the lesson (not marked done); it starts again when the sheet opens.
+- Fix: the walkthrough started in the middle of a job (6 shards in hand). Long lessons (the HUD lesson and the
+  walkthrough) now wait for a quiet moment (`Coach.Calm`): empty hands, no case half-done on the bench, no
+  finished artifact waiting, no panel open.
+
+## Guide and flow audit
+Went through every guide system (first-case steps, every Coach lesson, the walkthrough, the HUD tips) and the
+order a new player meets them. Fixed:
+- **The Upgrades desk always opens Upgrades.** Before the Magnifier was bought it only sold the Magnifier, so
+  "walk to the Upgrades desk and open it" (walkthrough, upgrades lesson) could not be done. The Magnifier is a
+  card in the panel; the desk's bubble is now "Upgrade ready!" (gold) when something is affordable.
+- **The "Your museum" lesson starts right after the first display** (it says the "Splendid!" line itself).
+  Before, it waited out the 9-second line, the player picked up the next shards, and it waited a whole case.
+  Then the walkthrough, then the first upgrade (which now waits for the walkthrough and a quiet moment).
+- **Staff and upgrades lessons wait for a quiet moment** (`Coach.Calm`), like the walkthrough.
+- **The walkthrough** skips the mop practice when the mop lesson already ran (it just shows the bucket), uses
+  the Hall I lantern, and frames the Journal's pages (not its close button).
+- **Animations during a lesson pause**: the rope to Hall II drops in real time (it stayed up, and "Hall II is
+  open" was late, while the Hall II first-case guide paused the museum); the hall revival too.
+- **Lanterns in closed Hall II** never count as ready (night lesson and tip pointed there).
+- Text: "Upgrade it at the Upgrades desk" (was "Staff & Upgrades").
+- Decision: Hall II's first-case guide (dig, wash, restore, display) lets the museum keep running; only the
+  very first case in Hall I pauses it. During it, closing for cleaning is still taught/said (the closed lesson
+  and tip may show), and collectors wait until it is over so the collector-orders lesson comes first.
+
+## Guide bot (automated new-player playtest)
+
+`Assets/Tests/PlayMode/GuideBotTests.cs` plays a brand-new game using only the guide: it presses Next, clicks the
+button a lesson points at, and walks to where the golden trail leads (Autopilot with `FollowsGuide`). It uses its own
+save key and is muted. It fails if it gets stuck for 150 s, if one lesson step lasts over 300 s, on any error in the
+log, or if the bot records a problem (no path, action button picking the wrong station, can't get within reach).
+It passes once case, hud, tour, upgrades and orders are done, Hall II is open and toured, and a collector has bought a piece.
+
+Run (Unity closed on the project, or on a copy with a different productName):
+`Unity.exe -batchmode -projectPath <project> -runTests -testPlatform PlayMode -testFilter GuideBotTests -testResults results.xml -logFile unity.log`
+or Window > General > Test Runner > PlayMode > GuideBotTests. The log lists every lesson step (`[GuideBot]` lines).
+
+Bugs it found and fixed:
+- Dirty-floor lesson came before the welcome lesson; it now follows the welcome and the walkthrough.
+- Lesson text started with lowercase "press Space"; "Upgrades button on the right" now says "top right".
+- One leftover shard in the satchel kept the welcome lesson away for a whole case.
+- At the crates the action button offered Bench 1 (shared stand cell); the station the guide points at now wins.
+- Collector-orders lesson looped: with a piece already in the storeroom it sent the player to make more instead of
+  waiting for a collector; and collectors were held back while Hall II's first-case guide ran, so none could come.
+- Result: full run passes in about 3.5 minutes with no issues.
+
+## Guide demo (F7)
+
+F7 (or Settings > Play > Guide demo > Watch) starts a brand-new museum on its own save slot
+(`SaveSystem.DemoKey`), and Maya plays it by doing only what Dr. Nadia's lessons show, as the guide bot does. In the demo she
+waits on each lesson card long enough to read it (about 3 words a second, 2 to 9 s, shorter at F6 2x/4x). F5 lets you take
+over and hand back; F7 again reloads your own museum exactly as it was and clears the demo slot. While the scene is
+swapped, `SaveSystem.Frozen` stops any save being written to the wrong slot. `GuideDemoTests` checks all of this (passes).
+
+## Smooth panel scrolling
+
+Playtest: the Settings list did not scroll smoothly. Each wheel notch jumped 360 px in one frame (the Input System sends 6
+per notch, times our ScrollRect sensitivity 60), and the gaps between rows did not catch the wheel. New `SmoothScroll` on
+every panel list: one notch glides about one row (120 px) on unscaled time, spinning the wheel stops cleanly at the ends,
+grabbing the list stops the glide. An invisible backdrop makes the wheel and dragging work over the gaps too.
+`SmoothScrollTests` checks it (passes).
+
+## Golden trail missing, blank portrait (playtest)
+
+- "Where is the golden light?": the project has Enter Play Mode options with domain reload off. GuideMarkers cached its
+  generated sprites in statics with `??=`; when Play stops Unity destroys them, but `??` is a plain C# null check and
+  keeps the dead objects, so from the second Play on the trail, ring and arrow drew nothing. Now uses Unity's `== null`.
+- Dr. Nadia's portrait on the guide card was an empty teal box: her sprite stands at the bottom of a 256 x 512 canvas
+  and the frame showed its empty top. `Hud.Bust` finds her visible pixels (through a render texture, so the texture
+  needn't be readable) and crops head and shoulders.
+- `GuideVisualsTests` destroys the trail sprites, reloads the hall and checks the lights come back, and checks the
+  portrait is a crop around her (passes).
+
+## Name badges only when needed (playtest)
+
+Badges over every person ("Ticket clerk · Sam", "Digger · Omar", "Courier · Leo", "Restorer · Hall I", "Storeroom")
+overlapped each other and the station bubbles. Now a badge shows only when Maya is within 1.6 units of that person or
+place, for 4 s when someone new appears (a hire, a collector walking in), while Dr. Nadia's card or lesson names them,
+and (storeroom sign) while Maya carries a collector piece. A badge that would cover a station bubble or a nearer badge
+is hidden, and badges fade in and out. `NameTagsTests` checks far people have no badge, walking up shows one, and no two
+visible badges overlap (passes). The autopilot / guide demo pill moved under the hall card: at the bottom it covered
+the end of Dr. Nadia's line.
+
+## Guide focus (playtest: "only what the guide shows should work")
+
+New `GuideFocus`: while a lesson card or a hall's first-case guide runs, only the station Dr. Nadia points at can be
+used (for the shard step any crate or dig pit of that hall; with the museum closed for cleaning the mop and dirt always
+work). While her card only explains (Next) or points at a button, no station works. Journal, Upgrades, Staff and the
+Settings gear are greyed out unless she asks for that one. Other stations' bubbles and name badges are hidden. The
+action button says "Follow the golden lights" or "Read Dr. Nadia's card" instead of "Walk to a station". Free play,
+hints and the night tour are not affected. Name badges next to Maya now lift over a station bubble instead of hiding.
+All play tests pass, including the full guide bot (198 s, no issues) with focus on.
+
+## Storeroom chooser, mop back in the bucket, layout, Journal with clips (playtest)
+
+- Storeroom: Space at the shelves (hands free) opens a Storeroom panel with every stored piece, its picture and a Take
+  button; the one a waiting collector wants is gold. Carrying a piece, Space still puts it on the shelf. Taking a piece
+  nobody asked for says so. The tour and orders lessons point at the right Take button once the panel is open.
+- Mop: every mopping lesson (tour, dirty floor, closed) ends with "take the mop back to the blue bucket"; in free play a
+  hint and the golden lights ask for it whenever the floor is clean and the mop is still in hand; the autopilot does it.
+- Carrying with the mop: no tray in those frames, so the carried piece/artifact floats over Maya's head (it was hidden).
+- Layout: the storeroom was a 3-cell bookcase sticking out from the back wall right beside Bench 1, so Maya vanished
+  behind it at the bench. It is now 3 bookcases against the back wall (cells 11-13, row 0; the two decor bookcases and
+  the candle moved). (A version that kept the shelf and allowed it only from its right side was tried; the developer
+  preferred the wall.) Stand cells prefer the camera side. The entrance sign got a thin collider margin (a wide one
+  closed the path to the mop: guide bot).
+- Behind a tall prop: no tricks. Fading the prop made the shelves vanish, and a teal outline through the prop made
+  Maya look like a ghost ("don't make the player invisible, keep it natural"). Both removed: the fix is the layout
+  (nothing tall stands in front of the places she works) and stand cells on the camera side.
+- Journal: tabs How to play / Clues / Cases. How to play has a page per part of the game (11, `Core/HowToPlay`) with
+  the rules in plain words and a looping clip from the real game (`ClipPlayer`, 30 frames in a 6x5 sheet,
+  `Resources/Clips/<id>.png`). Clips are recorded by `ClipRecorder` (explicit play-mode tool: plays the guide like the
+  guide bot and films each part, zoomed on Maya in the hall). In the list a clip is a still with a play button ("no need to play
+  it continuously"); click it to see it large on a solid dark card with its title and rules, playing; a click anywhere
+  closes it (`JournalClipTests`). Clip frames are 640 x 360 in a 3840 x 1800 JPG (341 x 192 were blurry when
+  enlarged), recorded at 2560 x 1440 and halved twice; imported without mipmaps at full size. Clues shows all four (unlearned ones locked); Cases is a
+  picture grid with stars.
+- Tests: `StoreroomAndMopTests` (panel lists every piece, choose one, it is drawn on Maya, over her head with the mop,
+  Space puts it back; clean floor + mop in hand -> lights and hint lead to the bucket). Full guide bot passes on the new
+  layout (217 s, no issues).
+
+## The case sheet guide only the first time (playtest)
+
+- "The guide pops up for every new artifact." The case-sheet lesson was marked done only when its last card
+  ("Well done! Do the same for every shard...") got its Next click; closing the sheet before that reset it, so it
+  started again on the next case. Now it counts as done once the player has made a correct choice (or only that last
+  card was left), and it never starts once any artifact has been restored, which also fixes existing saves.
+  Test: `CaseGuideOnceTests`.

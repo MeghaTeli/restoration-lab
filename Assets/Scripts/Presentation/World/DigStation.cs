@@ -43,7 +43,7 @@ namespace RL.Presentation
             var srs = GetComponentsInChildren<SpriteRenderer>();
             var start = new Vector3[srs.Length];
             for (int i = 0; i < srs.Length; i++) start[i] = srs[i].transform.localPosition;
-            for (float t = 0; t < 0.18f; t += Time.deltaTime)
+            for (float t = 0; t < 0.18f; t += Time.unscaledDeltaTime)
             {
                 float y = Mathf.Sin(t / 0.18f * Mathf.PI) * 0.04f;
                 for (int i = 0; i < srs.Length; i++) if (srs[i].name == "Sprite") srs[i].transform.localPosition = start[i] + new Vector3(0, -y, 0);

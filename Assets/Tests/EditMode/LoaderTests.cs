@@ -70,7 +70,7 @@ namespace RL.Tests
             var h = Load();
             var w = h.Walkable(includeLocked: true);
             foreach (var p in h.ByRole("pedestal"))
-                NUnit.Framework.Assert.IsNotNull(RL.Core.GridPath.Find(w, (1, 13), (p.C, p.R)), $"pedestal {p.C},{p.R}");
+                NUnit.Framework.Assert.IsNotNull(RL.Core.GridPath.Find(w, (1, 17), (p.C, p.R)), $"pedestal {p.C},{p.R}");
         }
 
         // Hall II (the Roman wing) is reached through the corridor, and only once its rope gate is open.
@@ -79,9 +79,9 @@ namespace RL.Tests
             var h = Load();
             var inHallII = (22, 11);
             NUnit.Framework.Assert.AreEqual(1, System.Linq.Enumerable.Count(h.ByRole("gate")));
-            NUnit.Framework.Assert.IsNull(RL.Core.GridPath.Find(h.Walkable(), (1, 13), inHallII), "gate closed");
+            NUnit.Framework.Assert.IsNull(RL.Core.GridPath.Find(h.Walkable(), (1, 17), inHallII), "gate closed");
             h.GateOpen = true;
-            NUnit.Framework.Assert.IsNotNull(RL.Core.GridPath.Find(h.Walkable(), (1, 13), inHallII), "gate open");
+            NUnit.Framework.Assert.IsNotNull(RL.Core.GridPath.Find(h.Walkable(), (1, 17), inHallII), "gate open");
         }
 
         [NUnit.Framework.Test] public void TheGapBetweenTheHalls_HasNoFloor()

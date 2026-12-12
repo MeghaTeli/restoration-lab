@@ -1,5 +1,6 @@
 // Assets/Scripts/Presentation/UI/Panels.cs
 // Full-screen panels built in code: Title, Offline earnings, Journal, Upgrades, Settings, Credits.
+using System.Collections.Generic;
 using System.Linq;
 using RL.Core;
 using UnityEngine;
@@ -55,12 +56,22 @@ namespace RL.Presentation
             var t = UIFactory.Label(card, "Title", title, 46, Palette.Ink, UIFactory.Heading);
             t.rectTransform.Place(0, 1, 1, 1, 44, -122, 130, 28);
             if (closable) CloseButton(card);
-            var view = UIFactory.Rect("Scroll", card).Place(0, 0, 1, 1, 44, 36, 44, 140);
+            return ScrollArea(card, 140);
+        }
+
+        /// <summary>A scrolling content column in a card, from `top` px below its top edge to its bottom.</summary>
+        static RectTransform ScrollArea(RectTransform card, float top)
+        {
+            var view = UIFactory.Rect("Scroll", card).Place(0, 0, 1, 1, 44, 36, 44, top);
             view.gameObject.AddComponent<RectMask2D>();
+            // an invisible backdrop, so the wheel and dragging also work over the gaps between rows (playtest)
+            var catcher = view.gameObject.AddComponent<Image>();
+            catcher.color = new Color(0, 0, 0, 0);
             var scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.horizontal = false;
-            scroll.scrollSensitivity = 60f;                // Unity's default (1) moves ~1 px per wheel notch: far too slow
-            scroll.movementType = ScrollRect.MovementType.Clamped;   // no rubber-band bounce at the ends with the wheel
+            scroll.movementType = ScrollRect.MovementType.Clamped;   // no rubber-band bounce at the ends
+            scroll.inertia = true; scroll.decelerationRate = 0.12f;
+            view.gameObject.AddComponent<SmoothScroll>();           // the wheel glides instead of jumping 360 px
             var content = UIFactory.Rect("Content", view);
             content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.pivot = new Vector2(0.5f, 1);
             content.sizeDelta = Vector2.zero;
@@ -86,14 +97,49 @@ namespace RL.Presentation
             return b;
         }
 
+        // ------------------------------------------------------------------ storeroom
+        /// <summary>Everything kept in the storeroom, each with its picture: choose which piece to take out.
+        /// A piece a waiting collector wants is marked in gold.</summary>
+        public static void ShowStoreroom()
+        {
+            var g = Game.I; var s = g.Save;
+            var c = Modal("Storeroom");
+            Para(c, $"Finished collector pieces wait here until a collector asks for one. Shelves used: <b>{s.storeroom.Count} of {Balance.StoreroomSize}</b>.", 26, null, Palette.Muted);
+            foreach (var id in s.storeroom.Distinct())
+            {
+                int copies = s.storeroom.Count(x => x == id);
+                bool wanted = g.CollectorWants(id) != null;
+                string name = g.Cases.TryGetValue(id, out var cd) ? cd.Name : id;
+                var row = UIFactory.Panel(c, "Row " + id, wanted ? new Color(1f, 0.95f, 0.78f) : Color.white);
+                row.gameObject.AddComponent<LayoutElement>().preferredHeight = 132;
+                var frame = UIFactory.Panel(row.transform, "Picture", Palette.Sand);
+                frame.rectTransform.Box(0f, 0.5f, 18, 0, 104, 104);
+                var pic = UIFactory.Picture(frame.transform, "Art", ArtifactArt.Get(id), Color.white);
+                pic.preserveAspect = true; pic.rectTransform.Place(0.08f, 0.04f, 0.92f, 0.96f);
+                UIFactory.Label(row.transform, "Title", copies > 1 ? $"{name}  ×{copies}" : name, 28, Palette.Ink, UIFactory.Heading)
+                    .rectTransform.Place(0, 0.5f, 0.66f, 1, 140, 0, 0, 8);
+                UIFactory.Label(row.transform, "Sub", wanted ? "A collector at the counter is asking for this!" : "Kept for a collector", 21,
+                                wanted ? Palette.Gold : Palette.Muted).rectTransform.Place(0, 0, 0.66f, 0.5f, 140, 10, 0, 0);
+                string take = id;
+                var b = UIFactory.MakeButton(row.transform, "Take", "Take", wanted ? Palette.Gold : Palette.Sand, wanted ? Color.white : Palette.Ink,
+                                             () => { CloseCurrent(); g.TakeFromStoreroom(take); }, 26);
+                b.GetComponent<RectTransform>().Box(1f, 0.5f, -18, 0, 160, 64);
+                b.interactable = !g.TrayFull;
+            }
+            Row(c, "Close", Palette.Sand, Palette.Ink, CloseCurrent, 72);
+        }
+
         // ------------------------------------------------------------------ title
         public static void ShowTitle()
         {
             var c = Modal("Restoration Lab", closable: false);
-            Para(c, "Rebuild ancient artifacts, spot the forgeries, run a world-class museum.", 34, UIFactory.Serif);
-            Para(c, "<b>How to play</b>\n• Pick up shards at the Dig Intake.\n• Carry them to the bench and open the case.\n• Read the clues: place genuine shards, flag forgeries, store the rest.\n• Carry the finished artifact to the glowing pedestal.\n• Collect ticket money at the entrance and unlock upgrades.", 30);
-            Para(c, Application.isMobilePlatform ? "Drag on the left to move. Tap the big button to act." : "Move with WASD or the arrow keys. Act with Space or E. Scroll the mouse wheel to zoom.\nF5: autopilot, watch the game play itself. F6: play faster. F7: next time of day.", 28, null, Palette.Muted);
-            Row(c, Game.I.Save.cases.Count > 0 ? "Continue" : "Begin", Palette.Teal, Color.white, () => { AudioManager.Play("panel_close"); AudioManager.HallMusic(); CloseCurrent(); }, 130);
+            // short enough that the Begin button shows without scrolling on a laptop screen
+            Para(c, "Rebuild ancient artifacts, spot the forgeries, run a world-class museum.", 30, UIFactory.Serif);
+            Para(c, "<b>How to play</b>\n• Take shards from the crates to the bench and open the case.\n• Place genuine shards, flag forgeries, store the rest.\n• Put the finished artifact on the glowing pedestal.\n• Collect ticket money at the booth; buy upgrades and staff.\n• Finished halls get collector orders: keep pieces in the storeroom, give collectors the one in their cloud.\n• Visitors bring in mud: take the mop from the blue bucket and walk over the dirt, or the museum closes.", 26);
+            Row(c, Game.I.Save.cases.Count > 0 ? "Continue" : "Begin", Palette.Teal, Color.white, () => { AudioManager.Play("panel_close"); AudioManager.HallMusic(); CloseCurrent(); }, 110);
+            Para(c, Application.isMobilePlatform ? "Drag on the left to move. Tap the big button to act."
+                : "Move with WASD or the arrow keys. Act with Space or E. Mouse wheel: zoom. F5: autopilot, F6: faster."
+                  + (Debug.isDebugBuild ? " F7: next time of day." : ""), 24, null, Palette.Muted);
             Row(c, "Credits", Palette.Sand, Palette.Ink, ShowCredits);
         }
 
@@ -105,33 +151,163 @@ namespace RL.Presentation
         }
 
         // ------------------------------------------------------------------ journal
-        public static void ShowJournal()
+        /// <summary>The Journal tab last shown (0 How to play, 1 Clues, 2 Cases).</summary>
+        public static int JournalTab { get; private set; }
+
+        public static void ShowJournal() => ShowJournal(JournalTab);
+
+        /// <summary>Journal (playtest: "too boring"; players want to look rules up later, with clips):
+        /// How to play = a card per part of the game with a looping clip from the real game and its rules;
+        /// Clues = what each clue means (the ones not learned yet stay hidden); Cases = every case with its picture and stars.</summary>
+        public static void ShowJournal(int tab)
         {
-            var g = Game.I; var c = Modal("Journal");
-            Para(c, "<b>Clues learned</b>", 34, UIFactory.Heading);
-            if (g.Save.journal.Count == 0) Para(c, "Nothing yet. Each clue is explained here the first time it decides a shard.", 28, null, Palette.Muted);
-            foreach (var key in g.Save.journal)
-                if (System.Enum.TryParse<Clue>(key, out var clue)) Para(c, Feedback.JournalEntry(clue), 28);
-            Para(c, "<b>Cases</b>", 34, UIFactory.Heading);
+            var g = Game.I;
+            JournalTab = tab;
+            var card = Card("Journal", 0.12f, 0.06f, 0.88f, 0.94f);
+            UIFactory.Label(card, "Title", "Journal", 46, Palette.Ink, UIFactory.Heading).rectTransform.Place(0, 1, 0.5f, 1, 44, -122, 0, 28);
+            CloseButton(card);
+            string[] names = { "How to play", "Clues", "Cases" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                int k = i;
+                var t = UIFactory.MakeButton(card, "Tab " + names[i], names[i], k == tab ? Palette.Ink : Palette.Sand,
+                                             k == tab ? Color.white : Palette.Ink, () => ShowJournal(k), 26);
+                t.GetComponent<Image>().sprite = UIFactory.UISprite("pill");
+                t.GetComponent<RectTransform>().Box(0f, 1f, 44 + i * 236, -140, 220, 62);
+            }
+            var c = ScrollArea(card, 220);
+            if (tab == 0) JournalHowTo(c);
+            else if (tab == 1) JournalClues(c, g);
+            else JournalCases(c, g);
+        }
+
+        static void JournalHowTo(RectTransform c)
+        {
+            string act = Application.isMobilePlatform ? "tap the big button" : "press Space (or E)";
+            Para(c, "Everything about running your museum, each with a short clip from the game. Come back here whenever you forget something.", 26, null, Palette.Muted);
+            foreach (var page in HowToPlay.Pages(act))
+            {
+                var row = UIFactory.Panel(c, "Page " + page.Id, Color.white);
+                row.gameObject.AddComponent<LayoutElement>().preferredHeight = 236;
+                // the clip (or the topic's icon until clips are recorded)
+                var frame = UIFactory.Panel(row.transform, "Clip", Palette.Ink);
+                frame.rectTransform.Box(0f, 0.5f, 18, 0, 354, 200);
+                var sheet = ClipPlayer.Load(page.Id);
+                if (sheet != null)
+                {
+                    var raw = UIFactory.Rect("Video", frame.transform).Place(0, 0, 1, 1, 4, 4, 4, 4).gameObject.AddComponent<RawImage>();
+                    raw.raycastTarget = false;
+                    raw.gameObject.AddComponent<ClipPlayer>().Still(sheet);         // still until clicked (playtest)
+                    var p = page;
+                    frame.gameObject.AddComponent<Button>().onClick.AddListener(() => EnlargeClip(p, sheet));
+                    var play = UIFactory.Panel(frame.transform, "Play", new Color(0f, 0f, 0f, 0.6f), "pill");
+                    play.rectTransform.Box(0.5f, 0.5f, 0, 0, 84, 84);
+                    play.raycastTarget = false;
+                    var tri = UIFactory.Picture(play.transform, "Icon", UIFactory.Icon("play"), Color.white);
+                    tri.rectTransform.Place(0.24f, 0.22f, 0.8f, 0.78f); tri.raycastTarget = false;
+                }
+                else
+                {
+                    frame.color = Palette.Sand;
+                    UIFactory.Picture(frame.transform, "Icon", UIFactory.Icon(page.Icon), Palette.Muted).rectTransform.Box(0.5f, 0.5f, 0, 0, 96, 96);
+                }
+                UIFactory.Label(row.transform, "Title", page.Title, 30, Palette.Ink, UIFactory.Heading)
+                    .rectTransform.Place(0, 1, 1, 1, 396, -54, 20, 14);
+                var rules = UIFactory.Label(row.transform, "Rules", page.Rules, 22, Palette.Ink, UIFactory.Body, TextAnchor.UpperLeft);
+                rules.rectTransform.Place(0, 0, 1, 1, 396, 14, 22, 62);
+            }
+        }
+
+        /// <summary>The clip large over the Journal on a solid dark card, title above and rules below; it plays here
+        /// (in the list it is a still). A click anywhere closes it.</summary>
+        static void EnlargeClip(HowToPage page, Texture2D sheet)
+        {
+            if (_current == null) return;
+            AudioManager.Play("panel_open");
+            var dim = UIFactory.Panel(_current, "Enlarged " + page.Id, new Color(0.03f, 0.03f, 0.02f, 0.94f), null);
+            dim.rectTransform.Place(0, 0, 1, 1);
+            dim.gameObject.AddComponent<Button>().onClick.AddListener(() => { AudioManager.Play("panel_close"); Object.Destroy(dim.gameObject); });
+            var card = UIFactory.Panel(dim.transform, "Card", new Color(0.13f, 0.11f, 0.09f, 1f));
+            card.rectTransform.Box(0.5f, 0.5f, 0, 0, 1400, 1010);
+            card.raycastTarget = false;
+            var title = UIFactory.Label(card.transform, "Title", page.Title, 40, Color.white, UIFactory.Heading);
+            title.rectTransform.Box(0.5f, 1f, 0, -22, 1300, 56); title.raycastTarget = false;
+            var frame = UIFactory.Panel(card.transform, "Clip", Color.black);
+            frame.rectTransform.Box(0.5f, 1f, 0, -88, 1288, 728);             // 1280 x 720: twice the clip's frames
+            frame.raycastTarget = false;
+            var raw = UIFactory.Rect("Video", frame.transform).Place(0, 0, 1, 1, 4, 4, 4, 4).gameObject.AddComponent<RawImage>();
+            raw.raycastTarget = false;
+            raw.gameObject.AddComponent<ClipPlayer>().Play(sheet);
+            var rules = UIFactory.Label(card.transform, "Rules", page.Rules, 25, new Color(1f, 0.96f, 0.88f), UIFactory.Body, TextAnchor.UpperLeft);
+            rules.rectTransform.Box(0.5f, 0f, 0, 50, 1288, 136); rules.raycastTarget = false;
+            var hint = UIFactory.Label(card.transform, "Hint", "Click anywhere to close", 19, new Color(1f, 1f, 1f, 0.55f), UIFactory.Body);
+            hint.rectTransform.Box(0.5f, 0f, 0, 12, 600, 30); hint.raycastTarget = false;
+        }
+
+        static void JournalClues(RectTransform c, Game g)
+        {
+            Para(c, "The four clues that tell a genuine shard from a forgery or a stray. Each one is written down here the first time it decides a shard.", 26, null, Palette.Muted);
+            var learned = new HashSet<string>(g.Save.journal);
+            foreach (Clue clue in System.Enum.GetValues(typeof(Clue)))
+            {
+                if (clue == Clue.None) continue;
+                bool known = learned.Contains(clue.ToString());
+                var row = UIFactory.Panel(c, "Clue " + clue, known ? Color.white : new Color(1f, 1f, 1f, 0.55f));
+                var le = row.gameObject.AddComponent<LayoutElement>();
+                var sq = UIFactory.Panel(row.transform, "Icon", known ? Palette.Teal : Palette.Line);
+                sq.rectTransform.Box(0f, 1f, 18, -18, 64, 64);
+                UIFactory.Picture(sq.transform, "Glyph", UIFactory.Icon(known ? "magnifier" : "lock"), Color.white).rectTransform.Place(0.2f, 0.2f, 0.8f, 0.8f);
+                string title = clue == Clue.Tool ? "Tool marks" : clue == Clue.Material ? "Material" : clue == Clue.Style ? "Era style" : "Shape and markings";
+                UIFactory.Label(row.transform, "Title", known ? title : title + "  ·  not learned yet", 28, known ? Palette.Ink : Palette.Muted, UIFactory.Heading)
+                    .rectTransform.Place(0, 1, 1, 1, 100, -56, 20, 16);
+                var text = UIFactory.Label(row.transform, "Text", known ? Feedback.JournalEntry(clue) : "Solve case sheets: the first shard this clue decides writes it down here.",
+                                           22, known ? Palette.Ink : Palette.Muted, UIFactory.Body, TextAnchor.UpperLeft);
+                text.rectTransform.Place(0, 0, 1, 1, 100, 16, 22, 60);
+                le.preferredHeight = known ? 190 : 120;
+            }
+        }
+
+        static void JournalCases(RectTransform c, Game g)
+        {
+            var s = g.Save;
+            Para(c, $"Forgeries caught: <b>{s.forgeriesCaught}</b>    Research notes: <b>{s.researchNotes}</b>    Perfect cases: <b>{s.perfectCases}</b>", 26, null, Palette.Ink);
+            var grid = UIFactory.Rect("Cases", c);
+            var gl = grid.gameObject.AddComponent<GridLayoutGroup>();
+            gl.cellSize = new Vector2(250, 268); gl.spacing = new Vector2(16, 16);
+            gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            float width = (_canvas.rect.width > 10 ? _canvas.rect.width : 1920f) * 0.76f - 88f;
+            gl.constraintCount = Mathf.Max(2, (int)((width + 16) / 266));
+            int rows = (g.Catalog.Count + gl.constraintCount - 1) / gl.constraintCount;
+            grid.gameObject.AddComponent<LayoutElement>().preferredHeight = rows * 284;
             foreach (var id in g.Catalog)
             {
                 var def = g.Cases[id];
-                string state = g.Save.cases.TryGetValue(id, out var rec) && rec.done ? new string('*', rec.quality) + new string('-', 3 - rec.quality)
-                             : g.ActiveCase != null && g.ActiveCase.Id == id ? "in progress" : "locked";
-                Para(c, $"{id}  {def.Name}  <color=#8A6A4A>{(def.Hall >= 2 ? "Rome" : "Egypt")} · {def.Tier} · {state}</color>", 28);
+                bool done = s.cases.TryGetValue(id, out var rec) && rec.done;
+                bool now = g.ActiveCase != null && g.ActiveCase.Id == id;
+                var cell = UIFactory.Panel(grid, "Case " + id, done ? Color.white : now ? new Color(1f, 0.95f, 0.8f) : new Color(1f, 1f, 1f, 0.5f));
+                var pic = UIFactory.Picture(cell.transform, "Art", ArtifactArt.Get(id), done || now ? Color.white : new Color(0.25f, 0.2f, 0.18f, 0.55f));
+                pic.preserveAspect = true; pic.rectTransform.Place(0, 0.38f, 1, 1, 30, 0, 30, 14);
+                UIFactory.Label(cell.transform, "Name", def.Name, 22, Palette.Ink, UIFactory.Heading, TextAnchor.MiddleCenter)
+                    .rectTransform.Place(0, 0.16f, 1, 0.38f, 10, 0, 10, 0);
+                string state = done ? new string('*', rec.quality) + new string('-', 3 - rec.quality) : now ? "in progress" : "locked";
+                UIFactory.Label(cell.transform, "State", $"{(def.Hall >= 2 ? "Rome" : "Egypt")} · {state}", 20, done ? Palette.Gold : Palette.Muted,
+                                UIFactory.Body, TextAnchor.MiddleCenter).rectTransform.Place(0, 0.02f, 1, 0.16f, 6, 0, 6, 0);
             }
-            Para(c, $"<b>Record</b>\nForgeries caught: {g.Save.forgeriesCaught}   Research notes: {g.Save.researchNotes}   Perfect cases: {g.Save.perfectCases}", 28);
         }
 
         // ------------------------------------------------------------------ upgrades
-        static readonly string[] LabTab = { "satchel8", "satchel10", "magnifier", "bench2" };
+        public static readonly string[] LabTab = { "satchel8", "satchel10", "magnifier", "bench2" };
 
         public static void ShowUpgrades() => ShowUpgrades(0);
 
         /// <summary>Upgrades panel (Game UI page 4): tab 0 = robot and lab, tab 1 = staff. Cards in three columns.</summary>
+        /// <summary>The Upgrades tab last shown (0 robot and lab, 1 staff).</summary>
+        public static int UpgradeTab { get; private set; }
+
         public static void ShowUpgrades(int tab)
         {
             var g = Game.I;
+            UpgradeTab = tab;
             var card = Card("Upgrades", 0.1f, 0.1f, 0.9f, 0.9f);
             UIFactory.Label(card, "Title", "Upgrades", 46, Palette.Ink, UIFactory.Heading).rectTransform.Place(0, 1, 0.5f, 1, 44, -122, 0, 28);
             CloseButton(card);
@@ -178,11 +354,11 @@ namespace RL.Presentation
         {
             switch (role)
             {
-                case "digger":   return ("shovel", Palette.Brown, "Brings shards from the crates and the dig yard to the benches, for cases and commissions.");
-                case "courier":  return ("box", Palette.Red, "Carries finished artifacts to their display, then commission pieces to the booth to sell.");
+                case "digger":   return ("shovel", Palette.Brown, "Brings shards from the crates and the dig yard to the benches, for cases and collector orders.");
+                case "courier":  return ("box", Palette.Red, "Carries finished artifacts to their display, brings collectors the piece they want, and stores finished pieces in the storeroom.");
                 case "clerk":    return ("coin", Palette.Gold, "Sam collects the ticket money at the booth, so the queue never fills up.");
-                case "cleaner":  return ("storage", Palette.Teal, "Sweeps up the litter visitors drop. Litter costs you visitors.");
-                default:         return ("magnifier", Palette.Purple, "Restores collectors' commissions at the bench of a fully restored hall.");
+                case "cleaner":  return ("storage", Palette.Teal, "Mops the dirty floor visitors leave. Dirt costs you visitors.");
+                default:         return ("magnifier", Palette.Purple, "Restores collector orders at the bench of a fully restored hall.");
             }
         }
 
@@ -216,7 +392,7 @@ namespace RL.Presentation
             string hireLabel; bool hireOk;
             if (u == null) { hireLabel = "All hired"; hireOk = false; }
             else if (u.Requires != null && !s.Has(u.Requires)) { hireLabel = "Hire the first one"; hireOk = false; }
-            else if (!g.HallReady(u)) { hireLabel = $"After Hall {(u.Hall >= 2 ? "II" : "I")}"; hireOk = false; }
+            else if (!g.HallReady(u)) { hireLabel = u.Id == "cleaner2" ? "When Hall II opens" : $"After Hall {(u.Hall >= 2 ? "II" : "I")}"; hireOk = false; }
             else { hireLabel = "Hire " + UIFactory.Coins(u.Cost); hireOk = g.CanBuy(u); }
             var hire = UIFactory.MakeButton(card.transform, "Hire", hireLabel, hireOk ? Palette.Gold : Palette.Line, hireOk ? Palette.Ink : Palette.Muted,
                                             () => { if (u != null && g.Buy(u.Id)) ShowUpgrades(1); }, 24);
@@ -348,7 +524,12 @@ namespace RL.Presentation
             Section(c, "Play");
             SwitchRow(c, "play", "Autopilot  (F5)", "Maya plays by herself; F6 changes the speed", Autopilot.On,
                       v => { if (Autopilot.I != null && Autopilot.On != v) { Autopilot.I.Toggle(); CloseCurrent(); } });
+            InfoRow(c, "journal", "Guide demo  (F7)", Autopilot.DemoMode ? "Leave the demo and go back to your museum"
+                                                                     : "Watch Maya play a brand-new museum by following the guide. Your museum is kept",
+                    Autopilot.DemoMode ? "Exit" : "Watch", () => { CloseCurrent(); Autopilot.I?.SwitchDemo(); });
             InfoRow(c, "staff", "Staff and upgrades", "Hire people to keep every hall working", "Open", () => ShowUpgrades(1));
+            InfoRow(c, "journal", "Guided lessons", "Dr. Nadia shows each feature again, step by step", "Replay",
+                    () => { g.Save.tips.Clear(); g.Persist(); AudioManager.Play("ui_tap"); CloseCurrent(); g.Say("Lessons reset: Dr. Nadia will guide you through each feature again."); });
 
             Section(c, "Help");
             var help = ButtonStrip(c);
@@ -380,14 +561,15 @@ namespace RL.Presentation
         public static void ShowControls()
         {
             var c = Modal("Controls");
-            string[,] keys =
+            var keys = new System.Collections.Generic.List<(string key, string what)>
             {
-                { "WASD / arrow keys", "Walk" }, { "Space or E", "Use the station in front of you" },
-                { "Mouse wheel", "Zoom in and out" }, { "F3", "Performance panel" }, { "F5", "Autopilot on / off" },
-                { "F6", "Autopilot speed: 1x, 2x, 4x" }, { "F7", "Skip to the next time of day" },
-                { "Case sheet", "Drag a shard onto a gap, or click the shard and then the gap" },
+                ("WASD / arrow keys", "Walk"), ("Space or E", "Use the station in front of you"),
+                ("Mouse wheel", "Zoom in and out"), ("F3", "Performance panel"), ("F5", "Autopilot on / off"),
+                ("F6", "Autopilot speed: 1x, 2x, 4x"), ("F7", "Guide demo: watch a new museum played by the guide"), ("F12", "Screenshot (saved to Pictures\\Restoration Lab)"),
+                ("Case sheet", "Drag a shard onto a gap, or click the shard and then the gap"),
             };
-            for (int i = 0; i < keys.GetLength(0); i++) InfoRow(c, null, keys[i, 0], keys[i, 1], null, null);
+            if (Debug.isDebugBuild) keys.Insert(6, ("F7", "Skip to the next time of day (testing only)"));   // #16
+            foreach (var (key, what) in keys) InfoRow(c, null, key, what, null, null);
             Row(c, "Back to settings", Palette.Sand, Palette.Ink, ShowSettings, 76);
         }
 

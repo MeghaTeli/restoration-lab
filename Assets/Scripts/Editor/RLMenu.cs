@@ -15,6 +15,8 @@ namespace RL.EditorTools
         public const string ScenePath = "Assets/Scenes/Hall_Egypt.unity";
         /// <summary>Day 28: the release version. Every build stamps it (Settings shows it, bug reports quote it).</summary>
         public const string Version = "1.0.0";
+        /// <summary>Day 29: the game's icon (the canopic jar), made by Tools/art/make_store_art.py.</summary>
+        public const string IconPath = "Assets/Art/Icon/app_icon.png";
 
         [MenuItem("Restoration Lab/1. Set Up Project", priority = 1)]
         public static void SetUpProject()
@@ -26,6 +28,7 @@ namespace RL.EditorTools
             PlayerSettings.companyName = "Megha Teli";
             PlayerSettings.productName = "Restoration Lab";
             PlayerSettings.bundleVersion = Version;
+            SetIcon();
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;   // borderless, at the screen's own resolution
             PlayerSettings.defaultIsNativeResolution = true;
@@ -113,6 +116,7 @@ namespace RL.EditorTools
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".");
             AtlasBuilder.Build();   // pack sprites first (Day 18), so the build ships the atlases
             PlayerSettings.bundleVersion = Version;
+            SetIcon();
             // Day 24: strip unused engine and library code (the game's own code is kept by Assets/link.xml)
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Standalone, ManagedStrippingLevel.Medium);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -128,7 +132,40 @@ namespace RL.EditorTools
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".", "Start playtest.bat"),
                     "@echo off\r\nrem Restoration Lab blind playtest: the game writes playtest_<date>.txt in its save folder.\r\n"
                     + $"start \"\" \"%~dp0{exe}\" -playtest\r\n");
+                if ((options & BuildOptions.Development) == 0) Package(path);
             }
+        }
+
+        /// <summary>The .exe and window icon (Player Settings > Icon > Default Icon).</summary>
+        static void SetIcon()
+        {
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
+            if (tex == null) { Debug.LogWarning("Icon missing: " + IconPath + " (Tools/art/make_store_art.py)"); return; }
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { tex }, IconKind.Any);
+        }
+
+        /// <summary>Day 29: Builds/RestorationLab-1.0.0-windows.zip for itch.io, the game only. Left out: Unity's
+        /// "..._DoNotShip" debug folder, size_report.txt and the playtest launcher.</summary>
+        static void Package(string exePath)
+        {
+            string dir = Path.GetDirectoryName(Path.GetFullPath(exePath));
+            string zip = Path.GetFullPath($"Builds/RestorationLab-{Version}-windows.zip");
+            try
+            {
+                if (File.Exists(zip)) File.Delete(zip);
+                long bytes = 0; int files = 0;
+                using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+                    foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
+                    {
+                        string rel = f.Substring(dir.Length + 1).Replace('\\', '/');
+                        if (rel.Contains("_DoNotShip") || rel == "size_report.txt" || rel == "Start playtest.bat") continue;
+                        System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(archive, f, "Restoration Lab/" + rel,
+                            System.IO.Compression.CompressionLevel.Optimal);
+                        bytes += new FileInfo(f).Length; files++;
+                    }
+                Debug.Log($"itch.io zip: {zip}  ({files} files, {bytes / (1024 * 1024)} MB unpacked, {new FileInfo(zip).Length / (1024 * 1024)} MB zipped)");
+            }
+            catch (System.Exception e) { Debug.LogError("Zip failed: " + e.Message); }
         }
 
         /// <summary>Day 24: size_report.txt next to the build: total size, the folder on disk, and the 40 biggest

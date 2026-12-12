@@ -6,8 +6,8 @@ preview_hall.py). Same output every run (fixed seed), so re-running it does not 
 
 Sprites are Art:<name> from Assets/Art/Sprites/Rendered (Tools/art/outdoor_spec.txt).
 Rules:
-- sand everywhere outside the museum (Hall I, columns 0-13; the corridor, columns 14-15 rows 10-11; Hall II,
-  columns 16-29; all rows 0-13; the excavation yard in front of Hall II, columns 18-27 rows 14-18), a margin of MARGIN cells on each side, a little lower than the hall floor
+- sand everywhere outside the museum (Hall I, columns 0-13 rows 0-17 (made 4 rows deeper after playtesting); the corridor, columns 14-15 rows 10-11; Hall II,
+  columns 16-29 rows 0-13; the excavation yard in front of Hall II, columns 18-27 rows 14-18), a margin of MARGIN cells on each side, a little lower than the hall floor
 - nothing but sand in the gap between the two halls
 - a paved path out of the entrance (columns 1-2, in front of the hall), lined with palms
 - four oasis patches (grass, palms, bushes)
@@ -15,11 +15,12 @@ Rules:
 """
 import math, random, sys
 
-N, MARGIN = 14, 14               # rows 0-13; Hall I columns 0-13
+N, MARGIN = 14, 14               # Hall II rows 0-13
+H1_ROWS, H1_COLS = 18, 14       # Hall I: rows 0-17, columns 0-13
 WIDTH = 30                      # Hall II ends at column 29
 GAP = (14, 15)                  # the columns between the halls
 CORRIDOR_ROWS = (10, 11)
-PATH_COLS = (1, 2)              # the red carpet at the entrance runs down columns 1-2 to row 13
+PATH_COLS = (1, 2)              # the red carpet at the entrance runs down columns 1-2 to row 17
 YARD_COLS, YARD_ROWS = range(18, 28), range(14, 19)   # the dig yard in front of Hall II (stage 3)
 OASES = [((10, -6), 3.2), ((-6, 3), 2.8), ((36, 6), 3.0), ((9, 20), 2.6), ((25, 19), 2.6)]
 
@@ -27,6 +28,8 @@ OASES = [((10, -6), 3.2), ((-6, 3), 2.8), ((36, 6), 3.0), ((9, 20), 2.6), ((25, 
 def museum(c, r):
     """True for cells with museum floor."""
     if c in YARD_COLS and r in YARD_ROWS:
+        return True
+    if 0 <= c < H1_COLS and 0 <= r < H1_ROWS:
         return True
     if not 0 <= r < N or not 0 <= c < WIDTH:
         return False
@@ -55,7 +58,7 @@ def main(out):
         for c in range(-MARGIN, WIDTH + MARGIN):
             if museum(c, r):
                 continue
-            path = c in PATH_COLS and r >= N
+            path = c in PATH_COLS and r >= H1_ROWS
             oasis = any(math.hypot(c - ox, r - oy) <= rad for (ox, oy), rad in OASES)
             if path:
                 ground.append((c, r, "path_tile"))
@@ -67,15 +70,16 @@ def main(out):
             # props
             if path or r == -1 or c == -1 or (c in GAP and 0 <= r < N):   # path, wall row/column and gap stay clear
                 continue
-            right = N - 1 if c < GAP[0] else WIDTH - 1     # the open front-right edge of the nearer hall
-            front = max(c - right, r - (N - 1), 0)         # distance from the open front edges
+            right = H1_COLS - 1 if c < GAP[0] else WIDTH - 1   # the open front-right edge of the nearer hall
+            bottom = H1_ROWS - 1 if c < GAP[0] else N - 1
+            front = max(c - right, r - bottom, 0)          # distance from the open front edges
             yard = max(min(abs(c - x) for x in YARD_COLS), min(abs(r - y) for y in YARD_ROWS))
             if yard < 4 and (front == 0 or yard < front):
                 front = yard                               # the yard is open on every side: keep plants low
-            if r >= N and c in (0, 3) and (r - N) % 2 == 1 and N + 3 <= r < N + 12:
-                props.append((c, r, "palm_tall" if (r - N) % 4 == 3 else "palm_short"))   # palms along the path
+            if r >= H1_ROWS and c in (0, 3) and (r - H1_ROWS) % 2 == 1 and H1_ROWS + 3 <= r < H1_ROWS + 12:
+                props.append((c, r, "palm_tall" if (r - H1_ROWS) % 4 == 3 else "palm_short"))   # palms along the path
                 continue
-            if c in (0, 3) and r >= N:
+            if c in (0, 3) and r >= H1_ROWS:
                 continue
             if oasis:
                 if rng.random() < 0.45:

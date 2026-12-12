@@ -3,6 +3,7 @@
 // Only sprites the game really uses go in: the ones the built scene references (floor, walls, props, desert,
 // characters, artifacts on display) plus the folders loaded at run time from Resources (UI, shards, artifacts).
 // The unused Kenney sprites (hundreds) stay out, so the atlases stay small.
+// Windows builds store them as BC7 (a quarter of the size, Day 29).
 // Menu: Restoration Lab > 3. Build Sprite Atlases (also run by Build Windows). Safe to run again: it rewrites them.
 using System.Collections.Generic;
 using System.IO;
@@ -75,8 +76,16 @@ namespace RL.EditorTools
                 };
                 var platform = importer.GetPlatformSettings("DefaultTexturePlatform");
                 platform.maxTextureSize = maxSize;
-                platform.textureCompression = TextureImporterCompression.Uncompressed;   // painted art: keep it crisp
+                platform.textureCompression = TextureImporterCompression.Uncompressed;   // Editor fallback
                 importer.SetPlatformSettings(platform);
+                // Day 29: Windows builds use BC7 (DirectX 11+): near-lossless for painted art at 1 byte per pixel
+                // instead of 4. Uncompressed, the Characters atlas alone was 131 MB of a 296 MB build.
+                var win = importer.GetPlatformSettings("Standalone");
+                win.overridden = true;
+                win.maxTextureSize = maxSize;
+                win.format = TextureImporterFormat.BC7;
+                win.compressionQuality = 100;            // best BC7 encoding (slower to pack, same size)
+                importer.SetPlatformSettings(win);
                 importer.SaveAndReimport();
             }
             return objects.Length;

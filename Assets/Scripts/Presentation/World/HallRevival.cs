@@ -84,7 +84,7 @@ namespace RL.Presentation
         void Update()
         {
             if (globalLight == null) return;
-            _lightT = Mathf.Min(1f, _lightT + Time.deltaTime / 2.5f);     // the light warms over 2.5 s
+            _lightT = Mathf.Min(1f, _lightT + Time.unscaledDeltaTime / 2.5f);   // unscaled: also during a lesson pause     // the light warms over 2.5 s
             float k = Mathf.Lerp(_lightFrom, _lightTo, Mathf.SmoothStep(0, 1, _lightT));
             // how restored the hall is, times the time of day
             globalLight.intensity = Mathf.Lerp(dimIntensity, fullIntensity, k) * DayCycle.Brightness;
@@ -94,11 +94,11 @@ namespace RL.Presentation
         /// <summary>Rubble shrinks away, then the piece pops up in its place.</summary>
         IEnumerator Reveal(RevivalItem it)
         {
-            yield return new WaitForSeconds(Random.Range(0f, 0.6f));
+            yield return new WaitForSecondsRealtime(Random.Range(0f, 0.6f));
             if (it.kind == RevivalItem.Kind.Clear)
             {
                 var s1 = it.BaseScale;
-                for (float t = 0; t < 0.4f; t += Time.deltaTime) { it.transform.localScale = s1 * (1f - t / 0.4f); yield return null; }
+                for (float t = 0; t < 0.4f; t += Time.unscaledDeltaTime) { it.transform.localScale = s1 * (1f - t / 0.4f); yield return null; }
                 it.Show(true); it.transform.localScale = s1;
                 yield break;
             }
@@ -106,12 +106,12 @@ namespace RL.Presentation
             if (it.standIn != null && it.standIn.activeSelf)
             {
                 var s0 = it.standIn.transform.localScale;
-                for (float t = 0; t < 0.3f; t += Time.deltaTime) { it.standIn.transform.localScale = s0 * (1f - t / 0.3f); yield return null; }
+                for (float t = 0; t < 0.3f; t += Time.unscaledDeltaTime) { it.standIn.transform.localScale = s0 * (1f - t / 0.3f); yield return null; }
                 it.standIn.transform.localScale = s0;
             }
             it.Show(true);
             var tr = it.transform; var full = it.BaseScale;
-            for (float t = 0; t < 0.45f; t += Time.deltaTime)
+            for (float t = 0; t < 0.45f; t += Time.unscaledDeltaTime)
             {
                 float x = t / 0.45f;
                 float pop = x < 0.7f ? Mathf.Lerp(0f, 1.12f, x / 0.7f) : Mathf.Lerp(1.12f, 1f, (x - 0.7f) / 0.3f);

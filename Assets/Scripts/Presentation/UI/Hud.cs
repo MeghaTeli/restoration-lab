@@ -45,6 +45,7 @@ namespace RL.Presentation
             var old = transform.Find(CanvasName);
             if (old != null) DestroyImmediate(old.gameObject);
             _bubbles.Clear();
+            _topButtons.Clear();
             BuildCanvas();
             BuildStats();
             BuildHallCard();
@@ -83,6 +84,8 @@ namespace RL.Presentation
             Panels.Init(Root);
             CaseSheet.Init(Root);
             Panels.ShowTitle();
+            Coach.Ensure();                 // guided lessons for everything new (pauses the museum while it teaches)
+            NameTags.Ensure();              // name badges above staff and collectors
             if (Game.I.OfflineCoinsOnStart > 0) Panels.ShowOffline((long)Game.I.OfflineCoinsOnStart);
         }
 
@@ -146,6 +149,7 @@ namespace RL.Presentation
             _vpm = StatPill("Visitors", "visitor", Palette.Hex("A98BE0"), 388, 250);
 
             var gear = UIFactory.MakeButton(Root, "Settings", "", Palette.Glass, Color.white, Panels.ShowSettings);
+            _topButtons.Add(gear);
             gear.GetComponent<Image>().sprite = UIFactory.UISprite("pill");
             gear.GetComponent<RectTransform>().Box(1f, 1f, -24, -24, 80, 80);
             UIFactory.Picture(gear.transform, "Icon", UIFactory.Icon("settings"), Color.white).rectTransform.Place(0.22f, 0.22f, 0.78f, 0.78f);
@@ -199,24 +203,28 @@ namespace RL.Presentation
 
         void BuildSideButtons()
         {
-            var col = UIFactory.Rect("Side", Root).Box(1f, 0.5f, -24, 70, 124, 430);
-            SideButton(col, "Journal", "journal", "Journal", Panels.ShowJournal, 0.68f, 1f);
-            var up = SideButton(col, "Upgrades", "up", "Upgrades", () => Panels.ShowUpgrades(0), 0.34f, 0.66f);
-            SideButton(col, "Staff", "staff", "Staff", () => Panels.ShowUpgrades(1), 0f, 0.32f);
+            // A compact row at the top right, beside the Settings gear: as a tall column down the right edge they
+            // covered the hall (the upgrades desk and its bubbles) on laptop screens (playtest).
+            var col = UIFactory.Rect("Side", Root).Box(1f, 1f, -118, -24, 3 * 104 + 2 * 10, 80);
+            _topButtons.Add(SideButton(col, "Journal", "journal", "Journal", Panels.ShowJournal, 0f, 104f / 332f));
+            var up = SideButton(col, "Upgrades", "up", "Upgrades", () => Panels.ShowUpgrades(0), 114f / 332f, 218f / 332f);
+            _topButtons.Add(up);
+            _topButtons.Add(SideButton(col, "Staff", "staff", "Staff", () => Panels.ShowUpgrades(1), 228f / 332f, 1f));
             var badge = UIFactory.Panel(up.transform, "Badge", Palette.Red, "pill");
-            badge.rectTransform.Box(1f, 1f, 10, 10, 40, 40);
+            badge.rectTransform.Box(1f, 1f, 8, 8, 34, 34);
             badge.raycastTarget = false;
             _badgeText = UIFactory.Label(badge.transform, "Count", "", 22, Color.white, UIFactory.Heading, TextAnchor.MiddleCenter);
             _badgeText.rectTransform.Place(0, 0, 1, 1);
             _badge = badge.gameObject;
         }
 
-        static Button SideButton(RectTransform col, string name, string icon, string caption, UnityEngine.Events.UnityAction a, float y0, float y1)
+        /// <summary>One button of the top-right row, from x0 to x1 (fractions of the row's width).</summary>
+        static Button SideButton(RectTransform col, string name, string icon, string caption, UnityEngine.Events.UnityAction a, float x0, float x1)
         {
             var b = UIFactory.MakeButton(col, name, "", Palette.Cream, Palette.Ink, a);
-            b.GetComponent<RectTransform>().Place(0, y0, 1, y1);
-            UIFactory.Picture(b.transform, "Icon", UIFactory.Icon(icon), Palette.Ink).rectTransform.Place(0.28f, 0.42f, 0.72f, 0.86f);
-            UIFactory.Label(b.transform, "Caption", caption, 22, Palette.Ink, UIFactory.Heading, TextAnchor.MiddleCenter).rectTransform.Place(0, 0.06f, 1, 0.4f);
+            b.GetComponent<RectTransform>().Place(x0, 0, x1, 1);
+            UIFactory.Picture(b.transform, "Icon", UIFactory.Icon(icon), Palette.Ink).rectTransform.Place(0.33f, 0.4f, 0.67f, 0.9f);
+            UIFactory.Label(b.transform, "Caption", caption, 18, Palette.Ink, UIFactory.Heading, TextAnchor.MiddleCenter).rectTransform.Place(0, 0.04f, 1, 0.4f);
             return b;
         }
 
@@ -258,6 +266,8 @@ namespace RL.Presentation
         Image[] _guideDots;
         RectTransform _guideCard;
         string _guideFull = "";
+        /// <summary>What Dr. Nadia's guide card says right now (null when it is hidden). Name tags show who she means.</summary>
+        public static string GuideLine => I != null && I._guide != null && I._guide.activeSelf ? I._guideFull : null;
         float _guideShown, _finaleUntil;
         int _guideHall = 1, _finaleHall = 1;
         GuideStep _lastStep = GuideStep.None;
@@ -279,12 +289,11 @@ namespace RL.Presentation
             mask.gameObject.AddComponent<RectMask2D>();
             var nadia = GameObject.Find("Dr. Nadia (curator)");
             var sr = nadia != null ? nadia.GetComponentInChildren<SpriteRenderer>() : null;
-            var face = UIFactory.Picture(mask, "Nadia", sr != null ? sr.sprite : null, Color.white);
+            // her sprite stands at the bottom of a tall, mostly empty canvas (256 x 512): cut out head and shoulders,
+            // or the frame shows only the empty top of the picture (playtest: a blank teal box)
+            var face = UIFactory.Picture(mask, "Nadia", sr != null ? Bust(sr.sprite) : null, Color.white);
             face.preserveAspect = true;
-            face.rectTransform.anchorMin = face.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            face.rectTransform.pivot = new Vector2(0.5f, 1f);
-            face.rectTransform.anchoredPosition = new Vector2(0, 18);       // head and shoulders in the frame
-            face.rectTransform.sizeDelta = new Vector2(230, 300);
+            face.rectTransform.Place(0, 0, 1, 1);
             if (sr == null) face.enabled = false;
             var name = UIFactory.Label(card.transform, "Name", "DR. NADIA · CURATOR", 20, Palette.Teal, UIFactory.Heading);
             name.rectTransform.Place(0, 1, 1, 1, 170, -46, 24, 16);
@@ -305,28 +314,77 @@ namespace RL.Presentation
             _guide.SetActive(false);
         }
 
+        /// <summary>Head and shoulders of a character sprite: the top half of its visible pixels, as a new sprite.
+        /// Reads the pixels through a render texture, so the texture does not need to be readable.</summary>
+        static Sprite Bust(Sprite s)
+        {
+            if (s == null) return null;
+            var tex = s.texture; var r = s.textureRect;
+            int w = (int)r.width, h = (int)r.height;
+            var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32);
+            var prev = RenderTexture.active;
+            Graphics.Blit(tex, rt);
+            RenderTexture.active = rt;
+            var read = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            read.ReadPixels(new Rect(r.x, r.y, w, h), 0, 0);
+            read.Apply();
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            var px = read.GetPixels32();
+            if (Application.isPlaying) Object.Destroy(read); else Object.DestroyImmediate(read);   // also built in edit mode (scene preview)
+            int x0 = w, x1 = -1, y0 = h, y1 = -1;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    if (px[y * w + x].a > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            if (x1 < 0) return s;                                         // nothing visible: keep the sprite as it is
+            float top = y1 + 1, tall = top - y0;
+            float cropH = Mathf.Max(8f, tall * 0.5f);                      // the upper half: head and shoulders
+            float cw = Mathf.Max(x1 - x0 + 1, cropH);                      // at least square, centred on her
+            float cx = (x0 + x1 + 1) * 0.5f;
+            var crop = new Rect(r.x + Mathf.Clamp(cx - cw / 2, 0, w - cw), r.y + top - cropH, Mathf.Min(cw, w), cropH);
+            return Sprite.Create(tex, crop, new Vector2(0.5f, 0.5f), s.pixelsPerUnit);
+        }
+
+        /// <summary>The first-case guide's current step (None when it is not running). Coach pauses the museum for it.</summary>
+        public static GuideStep OnboardingStep { get; private set; }
+        /// <summary>The "Splendid!" line after a hall's first display is still showing.</summary>
+        public static bool FinaleShowing => I != null && Time.unscaledTime < I._finaleUntil;
+
         void UpdateGuide()
         {
             var g = Game.I;
             int hall = g.WorkHall;
             var step = Onboarding.Next(g.Save, g.ShardsRequired, g.Capacity, hall);
+            OnboardingStep = step;
             if (_lastStep == GuideStep.DisplayArtifact && step == GuideStep.None) { _finaleUntil = Time.unscaledTime + 9f; _finaleHall = _guideHall; }
             if (step != GuideStep.None) _guideHall = hall;
             _lastStep = step;
+            if (Coach.Active)                // a lesson is running: it has its own card; the floor trail follows it
+            {
+                GuideMarkers.Ensure().Point(Panels.IsOpen || CaseSheet.IsOpen ? null : Coach.WorldTarget);
+                _guide.SetActive(false);
+                return;
+            }
             bool finale = step == GuideStep.None && Time.unscaledTime < _finaleUntil;
-            bool show = (step != GuideStep.None || finale) && !Panels.IsOpen && !CaseSheet.IsOpen;
-            var target = show ? (finale ? Station.All.OfType<BoothStation>().FirstOrDefault() : GuideTarget(step, hall))
-                       : Panels.IsOpen || CaseSheet.IsOpen ? null : TourStation.NextStop;   // the night tour's next display
+            // after the first case: first-time tips for everything new (Tips), on the same card and trail
+            string tip = null; Station tipTarget = null;
+            // a later hall's first-case guide runs with the museum open, so a closed museum must still be said
+            bool closedNow = g.ClosedForCleaning && g.Save.tutorialDone;
+            if ((step == GuideStep.None || closedNow) && !finale && TourStation.Active == null) tip = CurrentTip(g, out tipTarget);
+            bool panelUp = Panels.IsOpen || CaseSheet.IsOpen;
+            bool show = (step != GuideStep.None || finale || tip != null) && !panelUp;
+            var target = show ? (tip != null ? tipTarget : finale ? Station.All.OfType<BoothStation>().FirstOrDefault() : GuideTarget(step, hall))
+                       : panelUp ? null : TourStation.NextStop;   // the night tour's next display
             GuideMarkers.Ensure().Point(target);
             _guide.SetActive(show);
             if (!show) return;
             bool cabinet = target is PedestalStation ps && ps.cabinet;
-            string line = finale ? Onboarding.FinaleFor(_finaleHall) : Onboarding.Text(step, cabinet, !Application.isMobilePlatform, hall);
+            string line = tip ?? (finale ? Onboarding.FinaleFor(_finaleHall) : Onboarding.Text(step, cabinet, !Application.isMobilePlatform, hall));
             if (line != _guideFull) { _guideFull = line; _guideShown = 0f; AudioManager.Play("hint"); }
             // typewriter: about 60 characters a second, so it feels spoken
             _guideShown = Mathf.Min(_guideFull.Length, _guideShown + Time.unscaledDeltaTime * 60f);
             _guideText.text = _guideFull.Substring(0, (int)_guideShown);
-            int steps = Onboarding.StepCount(finale ? _finaleHall : hall);
+            int steps = tip != null ? 0 : Onboarding.StepCount(finale ? _finaleHall : hall);   // tips have no step dots
             int n = finale ? steps + 1 : Onboarding.Number(step, hall);
             for (int i = 0; i < _guideDots.Length; i++)
                 _guideDots[i].gameObject.SetActive(i < steps);
@@ -335,6 +393,78 @@ namespace RL.Presentation
             // a gentle breathing scale, so the card feels alive without moving around
             float s = 1f + 0.008f * Mathf.Sin(Time.unscaledTime * 2.4f);
             _guideCard.localScale = new Vector3(s, s, 1f);
+        }
+
+        /// <summary>The first-time tip to show now (and where the trail points), or null. Marks tips done.</summary>
+        static string CurrentTip(Game g, out Station target)
+        {
+            target = null;
+            var s = g.Save;
+            string act = Application.isMobilePlatform ? "tap the big button" : "press Space";
+            var p = PlayerController.I;
+            Vector2 at = p != null ? (Vector2)p.transform.position : Vector2.zero;
+            // done conditions first, so a tip never shows after it has been done
+            if (s.commissionsSold > 0) Tips.MarkDone(s, Tips.Orders);
+            if (g.Has("cleaner1")) Tips.MarkDone(s, Tips.Litter);
+            if (g.Has("courier") && g.Has("restorer1")) Tips.MarkDone(s, Tips.Staff);   // the Staff lesson (Coach) teaches the panel
+            if (TourStation.Active != null) Tips.MarkDone(s, Tips.Night);
+
+            Station mop = Station.All.OfType<MopStation>().FirstOrDefault();
+            if (g.ClosedForCleaning)                                     // urgent, every time
+            {
+                target = g.HasMop || mop == null ? LitterManager.Nearest(at, null) : mop;
+                return Tips.ClosedText(g.Litter, g.HasMop);
+            }
+            if (g.CarryingArtifact) return null;
+            if (!Tips.Done(s, Tips.Orders))
+            {
+                int h = g.CommissionsAt(1) ? 1 : g.CommissionsAt(2) ? 2 : 0;
+                // while a case is being worked on, only speak up when a piece is in hand or a collector is waiting
+                bool busy = g.ActiveCase != null && !g.CarryingPiece && Collector.Waiting.Count == 0;
+                if (!busy && (h != 0 || g.CarryingPiece || s.storeroom.Count > 0))
+                {
+                    if (h == 0) h = 1;
+                    var w = g.WorkshopAt(h);
+                    string carried = s.carriedCommission;
+                    string wanted = StoreroomStation.Wanted();
+                    var step = Tips.NextOrderStep(w.shards, s.carriedShards, s.carriedDirty, g.Capacity - g.Carried, Workshop.CanWork(w),
+                        w.ready.Count, g.CarryingPiece, g.CollectorWants(carried) != null, wanted != null, s.storeroom.Count, Storeroom.Full(s));
+                    var bench = Station.In<BenchStation>(h, b => b.benchIndex == 0);
+                    var store = Station.All.OfType<StoreroomStation>().FirstOrDefault();
+                    switch (step)
+                    {
+                        case OrderStep.BringShards: target = GuideTarget(GuideStep.TakeShards, h); break;
+                        case OrderStep.WashShards: target = Station.In<BasinStation>(h); break;
+                        case OrderStep.DeliverShards: case OrderStep.Restore: case OrderStep.TakePiece: target = bench; break;
+                        case OrderStep.Store: case OrderStep.FetchFromStore: target = store; break;
+                        case OrderStep.Give: target = g.CollectorWants(carried)?.Counter; break;
+                    }
+                    string piece = step == OrderStep.Give ? carried : step == OrderStep.FetchFromStore ? wanted : null;
+                    string name = piece != null && g.Cases.TryGetValue(piece, out var c) ? c.Name : null;
+                    if (step != OrderStep.None) return Tips.OrderText(step, h, act, name);
+                }
+            }
+            if (!Tips.Done(s, Tips.Litter) && g.Litter > 0)
+            {
+                target = g.HasMop || mop == null ? LitterManager.Nearest(at, null) : mop;
+                return Tips.LitterText(g.HasMop, act);
+            }
+            if (g.HasMop && g.Litter == 0 && mop != null)                // clean again: the mop goes home
+            {
+                target = mop;
+                return $"All clean! Put the mop back in the blue bucket ({act}).";
+            }
+            if (!Tips.Done(s, Tips.Night) && DayCycle.IsNight)
+            {
+                var lantern = Station.All.OfType<TourStation>().FirstOrDefault(t => t.Ready);
+                if (lantern != null) { target = lantern; return Tips.NightText; }
+            }
+            if (Tips.Done(s, Tips.Orders) && !Tips.Done(s, Tips.Staff))
+            {
+                target = Station.All.OfType<DeskStation>().FirstOrDefault();
+                return Tips.StaffText;
+            }
+            return null;
         }
 
         static Station GuideTarget(GuideStep step, int hall)
@@ -395,7 +525,15 @@ namespace RL.Presentation
             var g = Game.I; var s = g.Save;
             _coins.text = UIFactory.Coins(s.coins);
             _rating.text = s.rating.ToString("0.0");
-            _vpm.text = Mathf.RoundToInt(g.VisitorsPerMinute) + " <size=22>visitors/min</size>";
+            switch (Balance.CleannessOf(g.Litter, g.ClosedForCleaning))
+            {
+                case Balance.Cleanness.Closed:     // how far from reopening
+                    _vpm.text = $"<color=#E26854>CLOSED</color> <size=22>mop {Balance.PatchesToReopen(g.Litter)} more</size>"; break;
+                case Balance.Cleanness.Warning:    // closing soon
+                    _vpm.text = $"<color=#F2B640>Dirty {g.Litter}/{Balance.LitterClosed}</color> <size=22>{Mathf.RoundToInt(g.VisitorsPerMinute)}/min</size>"; break;
+                default:
+                    _vpm.text = Mathf.RoundToInt(g.VisitorsPerMinute) + " <size=22>visitors/min</size>"; break;
+            }
             // the hall card follows the newest open hall
             int hall = Progression.CurrentHall(s, g.Cases);
             var (done, total) = Progression.HallCount(hall, s, g.Cases);
@@ -421,6 +559,7 @@ namespace RL.Presentation
         // Day 24: the action button and context line are rebuilt when the station in reach changes, and otherwise
         // ten times a second, instead of making new strings every frame.
         Station _actionFor; float _actionNext;
+        readonly List<Button> _topButtons = new List<Button>();
         const float TextEvery = 0.1f;
 
         void Update()
@@ -432,11 +571,21 @@ namespace RL.Presentation
                 _actionFor = st; _actionNext = Time.unscaledTime + TextEvery;
                 var verb = st != null ? st.CurrentVerb() : Verb.None;
                 _actionBtn.interactable = !verb.IsNone && verb.Enabled;
-                _action.text = verb.IsNone ? "Walk to a station" : verb.Text;
+                _action.text = !verb.IsNone ? verb.Text
+                             : GuideFocus.On ? (GuideFocus.Target != null ? "Follow the golden lights" : "Read Dr. Nadia's card")
+                             : "Walk to a station";
                 _actionIcon.sprite = UIFactory.Icon(ActionIcon(st, verb));
                 _context.text = ContextLine(st);
             }
-            if (_toastTimer > 0f) { _toastTimer -= Time.deltaTime; _toastGroup.alpha = Mathf.Clamp01(_toastTimer * 2f); }
+            // while Dr. Nadia guides, the top buttons work only when she asks for that one
+            bool focus = GuideFocus.On;
+            foreach (var b in _topButtons)
+                if (b != null)
+                {
+                    bool ok = !focus || GuideFocus.AllowsButton((RectTransform)b.transform);
+                    if (b.interactable != ok) b.interactable = ok;
+                }
+            if (_toastTimer > 0f) { _toastTimer -= Time.unscaledDeltaTime; _toastGroup.alpha = Mathf.Clamp01(_toastTimer * 2f); }
         }
 
         static string ActionIcon(Station st, Verb verb)
@@ -461,7 +610,7 @@ namespace RL.Presentation
         {
             var g = Game.I; var s = g.Save;
             string carry = g.CarryingArtifact ? "carrying " + g.Cases[s.carriedArtifact[0]].Name
-                         : g.CarryingPiece ? "a commission piece to sell at the booth"
+                         : g.CarryingPiece ? "a finished piece for the storeroom or a collector"
                          : s.carriedDirty > 0 ? $"{g.Carried} shard{(g.Carried == 1 ? "" : "s")} in hand, {s.carriedDirty} muddy"
                          : s.carriedShards > 0 ? $"{s.carriedShards} shard{(s.carriedShards == 1 ? "" : "s")} in hand" : "hands free";
             string where;
@@ -525,10 +674,10 @@ namespace RL.Presentation
 
         System.Collections.IEnumerator Rise(RectTransform rt, CanvasGroup g)
         {
-            for (float k = 0; k < 1.3f; k += Time.deltaTime)
+            for (float k = 0; k < 1.3f; k += Time.unscaledDeltaTime)
             {
                 if (rt == null) yield break;
-                rt.anchoredPosition += new Vector2(0, 80f * Time.deltaTime);
+                rt.anchoredPosition += new Vector2(0, 80f * Time.unscaledDeltaTime);
                 g.alpha = Mathf.Clamp01((1.3f - k) * 1.5f);
                 yield return null;
             }
@@ -557,7 +706,8 @@ namespace RL.Presentation
             {
                 if (refresh || !_bubbleText.ContainsKey(st))
                 {
-                    string fresh = st.Bubble();
+                    string fresh = st.Locked ? null : st.Bubble();   // closed Hall II: silent
+                    if (GuideFocus.On && !GuideFocus.Allows(st) && st != GuideFocus.Target) fresh = null;   // guide: only what she shows
                     if (st is BenchStation bs && BenchCardShown(bs)) fresh = null;   // the case card replaces the bubble
                     _bubbleText[st] = fresh;
                 }

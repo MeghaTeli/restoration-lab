@@ -3,6 +3,12 @@
 # rows 14-18). 30 x 19 cells. '_' on the floor = no floor (the desert between the halls).
 # Hall I layout v3; Hall II added after Day 23; the yard, the wash basin and the night-tour lantern in stage 3.
 # The corridor's rope gate ('=') opens when Hall I is fully restored.
+# Hall I is 4 rows deeper than v3 (rows 5-17; playtest: too cramped): two rows of pedestals four rows apart,
+# wide aisles, columns, benches and the sarcophagus along the front edge (row 17), the entrance at (1, 17).
+# '&' is the mop bucket, against the left wall by the entrance carpet. The coins ('$') are drawn on the booth counter.
+# Collectors: they wait on the two counter mats ('c') by the ticket booth; the workshop shelves ('S') are the storeroom.
+# They are three bookcases against the back wall (playtest: as a shelf sticking out beside Bench 1 it hid Maya at
+# the bench).
 # Uses the baked sprite pack (Baked: and Own: sprites made by Tools/art/make_sprite_pack.py).
 # Same stations, coordinates and walkway as v1/v2, so no code changes and the cases are unchanged.
 # Format: see the comment block in hall_egypt.txt (v1).
@@ -22,10 +28,10 @@ ssssmmmmmmmmmmwwqrrrrrrrrrrrrq
 ssssmmmmmmmmmmwwqrrrrrrrrrrrrq
 ssssmmmmmmmmmm__qrrrrrrrrrrrrq
 ssssmmmmmmmmmm__qqqqqqqqqqqqqq
-__________________zzzzzzzzzz__
-__________________zzzzzzzzzz__
-__________________zzzzzzzzzz__
-__________________zzzzzzzzzz__
+ssssmmmmmmmmmm____zzzzzzzzzz__
+ssssmmmmmmmmmm____zzzzzzzzzz__
+ssssmmmmmmmmmm____zzzzzzzzzz__
+ssssmmmmmmmmmm____zzzzzzzzzz__
 __________________zzzzzzzzzz__
 
 [tiles]
@@ -40,36 +46,37 @@ k  Dungeon:stone     D9A47E
 z  Dungeon:dirt      E8CFA0
 
 [objects]
-C+tC+katSKaiWW..I..a..t.k..a.~
-++.++.B++....j..........%.B+..
-~.u.....+Z.D+.................
+C+tC+katiKaS++..I..a..t.k..a.~
+++.++.B+.....j..........%.B+..
+~.u......Z.D+.................
 xhog..b+...GGQ..I...A...A...H.
 yep..i...i..........n...n.....
 ..............................
-w....O..O..O.~..I..M...l...M..
-T+....Pn.Pn.P.......A...A...H.
-++.$.........U......n...n.....
-fRR..ELLLELLLY..I.............
-vRRN..Pn.Pn.P.=.LLLLLLLLLLLLL.
-wRR+.X........+...............
-YRRY!..V+.V+....I..V+..F..V+.~
-.RR.~OF.OF.O.~..~..J.......J..
-..............................
-...................@+...@+....
-...................++...++....
-..................u.......o...
+w...........F~..I..M...l...M..
+T+.cc...............A...A...H.
+++.$..P..P..PU......n...n.....
+fRR..........Y..I.............
+vRRN.ELLLELLL.=.LLLLLLLLLLLLL.
+wRR+..........+...............
+YRR...P..P..P...I..V+..F..V+.~
+.RR..........F..~..J.......J..
+&RRY!.........................
+.RR................@+...@+....
+.RR................++...++....
+.RR.~OV+OV+OX~....u.......o...
 ...................x..g..e....
 
 [legend]
 C  crate        2x2  Baked:crate               S  yes
 B  bench        2x1  Own:workbench             S  yes
 b  bench2       2x1  Own:workbench             S  locked
-S  shelf        1x3  Baked:bookcase            W  yes
+S  shelf        3x1  Baked:bookcase            N  yes
 K  cabinet      1x1  Baked:shelf_arch          N  yes
 D  desk         2x1  Own:table_large           S  yes
 G  carpet_desk  1x1  Baked:carpet_eye          N  no
 T  booth        2x2  Own:ticket_booth          S  yes
 $  cash         1x1  Baked:cash_pile           S  no
+c  counter      1x1  Baked:carpet_eye          N  no
 P  pedestal     1x1  Baked:museum_pedestal     S  yes
 R  carpet       1x1  Baked:carpet_runner       N  no
 L  runner       1x1  Baked:carpet_runner       E  no
@@ -111,6 +118,7 @@ J  decor        1x1  Baked:vase_round          S  yes
 l  decor        1x1  Baked:altar_stone         S  yes
 @  dig_site     2x2  Art:dig_pit               S  yes
 %  basin        1x1  Art:wash_basin            S  yes
+&  mop          1x1  Baked:bucket              S  yes
 !  tour         1x1  Art:tour_lantern          S  yes
 
 [walls]

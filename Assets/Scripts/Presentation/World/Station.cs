@@ -52,7 +52,7 @@ namespace RL.Presentation
         }
 
         /// <summary>Distance in cells from a world point to the footprint rectangle (0 when inside).</summary>
-        public float CellDistance(Vector2 world)
+        public virtual float CellDistance(Vector2 world)
         {
             var f = IsoMath.WorldToCellF(world.x, world.y);
             float dx = Mathf.Max(c - 0.5f - f.X, 0f, f.X - (c + w - 0.5f));
@@ -61,7 +61,7 @@ namespace RL.Presentation
         }
 
         /// <summary>Where staff stand to use this station.</summary>
-        public (int c, int r) StandCell((int c, int r) from)
+        public virtual (int c, int r) StandCell((int c, int r) from)
         {
             var w8 = Game.I.Layout.Walkable();
             var best = GridPath.StandCell(w8, (c + w - 1, r + h - 1), from);
@@ -69,5 +69,8 @@ namespace RL.Presentation
         }
 
         protected static Game G => Game.I;
+
+        /// <summary>In Hall II while it is still closed: no bubble, no action, nobody works here.</summary>
+        public bool Locked => hall >= 2 && !HallGate.Opened;
     }
 }
